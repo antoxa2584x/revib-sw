@@ -7,8 +7,16 @@
 #include <stdlib.h>
 #include <stdarg.h>
 #include <string.h>
+#ifdef PORT_NX
+/* the Switch's build (port/nx): the host sleeps, and switches the fibers' native stacks */
+#include <stdint.h>
+#include <emscripten/stack.h>
+extern "C" void _emscripten_stack_restore(uintptr_t sp);
+#define emscripten_sleep(ms) js_sleep(ms)
+#else
 #include <emscripten.h>
 #include <emscripten/fiber.h>
+#endif
 
 #include <sys/types.h>
 extern "C" {
@@ -290,6 +298,75 @@ void free3(void* p)
 #define MAX_FIBERS 4
 #define FIBER_STACK (64 * 1024)
 
+#ifdef PORT_NX
+/*
+ * Each fiber has a native stack of the host's, which nx_fiber_switch()
+ * changes to; the shadow stack's pointer, which they share, is put back
+ * after each switch.
+ */
+struct Fiber {
+    void (*entry)(void);
+    int used;
+    char* cStack;
+    uintptr_t sp;
+};
+
+static Fiber s_fibers[MAX_FIBERS + 1]; /* [0]: the main one */
+static int s_current = 0;
+
+/* fiber `id` starts here on its native stack (with no frame of its own on the shadow stack) */
+__attribute__((used, export_name("port_fiber_run"))) void port_fiber_run(int id)
+{
+    Fiber* fiber = &s_fibers[id];
+    _emscripten_stack_restore((uintptr_t)(fiber->cStack + FIBER_STACK));
+    fiber->entry();
+    abort();
+}
+
+int port_thread_open(void (*entry)(void))
+{
+    s_fibers[0].used = 1;
+    for (int i = 1; i <= MAX_FIBERS; i++) {
+        Fiber* f = &s_fibers[i];
+        if (!f->used) {
+            f->used = 1;
+            f->entry = entry;
+            f->cStack = (char*)malloc(FIBER_STACK);
+            nx_fiber_create(i);
+            return i;
+        }
+    }
+    return -1;
+}
+
+void port_thread_close(int handle)
+{
+    if (handle <= 0 || handle > MAX_FIBERS || !s_fibers[handle].used) {
+        return;
+    }
+    Fiber* f = &s_fibers[handle];
+    nx_fiber_destroy(handle);
+    free(f->cStack);
+    memset(f, 0, sizeof(*f));
+}
+
+int port_thread_current(void)
+{
+    return s_current;
+}
+
+void port_thread_switch(int handle)
+{
+    if (handle == s_current || handle < 0 || handle > MAX_FIBERS || !s_fibers[handle].used) {
+        return;
+    }
+    int from = s_current;
+    s_current = handle;
+    s_fibers[from].sp = emscripten_stack_get_current();
+    nx_fiber_switch(from, handle);
+    _emscripten_stack_restore(s_fibers[from].sp);
+}
+#else
 struct Fiber {
     emscripten_fiber_t fiber;
     void (*entry)(void);
@@ -355,6 +432,7 @@ void port_thread_switch(int handle)
     s_current = handle;
     emscripten_fiber_swap(&s_fibers[from].fiber, &s_fibers[handle].fiber);
 }
+#endif
 
 /* --- the menus, for the page's mouse and keyboard (Menu.h) --- */
 

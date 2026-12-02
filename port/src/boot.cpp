@@ -106,6 +106,12 @@ void* port_builtin_archive(void)
 
 } /* extern "C" */
 
+#ifdef PORT_NX
+/* the Switch's host (port/nx) calls it, as the page calls main() */
+extern "C" int port_boot_main(void);
+#define main port_boot_main
+#endif
+
 int main()
 {
     LoaderData* data = (LoaderData*)s_loader.bytes;

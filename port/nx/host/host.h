@@ -1,0 +1,106 @@
+/*
+ * The Switch's host: what the page (port/web) is to the port in the browser.
+ * It runs the executables (WebAssembly turned into C by wasm2c), and gives
+ * them the screen, the sound, the controller, and the discs from the SD card.
+ */
+#ifndef NX_HOST_H
+#define NX_HOST_H
+
+#include <stdint.h>
+#include <stdio.h>
+#include <string>
+#include <vector>
+
+/* everything lives here on the SD card */
+#define VIB_DIR "sdmc:/switch/vibribbon"
+
+/* --- discs (disc.cpp) --- */
+
+#define SECTOR 2352
+#define SECTOR_SAMPLES 588
+
+/* an audio track of a music CD: decoded (interleaved 16-bit stereo, 44100 Hz) when first played */
+struct PcmTrack {
+    std::string path;
+    std::string name;
+    uint32_t frames = 0;  /* at 44100 Hz */
+    uint32_t sectors = 0;
+    std::vector<int16_t> samples;
+    bool silence = false;
+
+    bool load();          /* decodes it, if it is not yet */
+};
+
+struct Track {
+    int number = 0;
+    bool audio = false;
+    bool gap = false;     /* the silence between two tracks of a music CD */
+    int firstSector = 0;  /* index 0 */
+    int start = 0;        /* index 1 */
+    /* sectors from a .bin file */
+    int file = -1;
+    long offset = 0;      /* of `firstSector` in the file */
+    int sectorSize = SECTOR;
+    int dataOffset = 0;
+    /* or decoded music */
+    PcmTrack* pcm = nullptr;
+};
+
+struct Disc {
+    std::string label;
+    std::vector<Track> tracks;
+    int leadOut = 0;
+    std::vector<FILE*> files;
+    std::vector<PcmTrack*> pcm;
+    bool music = false;
+
+    ~Disc();
+    /* the starts of the tracks, then the lead-out (sectors from 00:02:00) */
+    std::vector<int> toc() const;
+    /* a whole sector: 1, or 0 beyond the disc */
+    int raw(int lba, uint8_t* dest);
+    /* the 2048 bytes of data of a sector of the data track */
+    bool data(int lba, uint8_t* dest);
+};
+
+/* the game's disc from a .cue sheet and its .bin files, or null (`error` says why) */
+Disc* DiscFromCue(const std::string& path, std::string& error);
+/* the first .cue in `dir` */
+std::string FindCue(const std::string& dir);
+
+/* a folder of music: its name, and the audio CD made of it once chosen */
+struct Album {
+    std::string name;
+    std::string dir;
+    std::vector<std::string> files;
+};
+/* the folders in VIB_DIR/music (its own files are one album too) */
+std::vector<Album> ScanMusic();
+/* an audio CD of the album's tracks, each after two seconds of silence; `progress` is told as they are measured */
+Disc* AudioDisc(const Album& album, void (*progress)(int done, int of));
+
+/* --- the screen (video.cpp) --- */
+
+enum { PICTURE_SHARP, PICTURE_CONSOLE };
+enum { SCREEN_4_3, SCREEN_16_9 };
+
+bool VideoInit();
+void VideoQuit();
+/* a frame of the game, kept to draw (again, under the menu) */
+void VideoSetFrame(const uint8_t* rgba, int w, int h, const int32_t* ops, int n, int fallback);
+/* draws the frame kept, as the settings say; the menu's own drawing goes on top before VideoPresent() */
+void VideoDrawFrame(int picture, int screen);
+void VideoPresent();
+
+/* the menu's drawing, in 1280 x 720 */
+void VideoDim(int alpha);
+void VideoRect(int x, int y, int w, int h, uint32_t rgb, int alpha);
+/* text at (x, y) (its top), `size` pixels high; its width */
+int VideoText(int x, int y, const char* text, uint32_t rgb, int size = 32);
+int VideoTextWidth(const char* text, int size = 32);
+
+/* --- the host's log --- */
+
+void Log(const char* format, ...);
+
+#endif

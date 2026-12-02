@@ -62,6 +62,16 @@ void js_main_done(int status);
 /* the game's printf() */
 void js_log(const char* text);
 
+#ifdef PORT_NX
+/* the Switch's host (port/nx): sleeps `ms` milliseconds, handling its events meanwhile */
+void js_sleep(int ms);
+/* fiber `id` made: a native stack of the host's, which starts in port_fiber_run(id) when first switched to */
+void nx_fiber_create(int id);
+void nx_fiber_destroy(int id);
+/* fiber `to` runs; `from` waits until it is switched to again */
+void nx_fiber_switch(int from, int to);
+#endif
+
 /* --- the runtime's parts --- */
 
 /* gpu.cpp */
