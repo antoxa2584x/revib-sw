@@ -162,6 +162,22 @@ ParameterMenu::~ParameterMenu()
     }
 }
 
+#ifdef PORT
+/*
+ * The port: ScriptMenu's parameters come after its menu, so they are gone
+ * before the menu's destructor lets go of them; on the console what they
+ * left in memory was still there, the port's standard library frees it.
+ */
+void ParameterMenu::Clear()
+{
+    for (list<Parameter*>::const_iterator i = m_parameters.begin(); i != m_parameters.end(); ++i) {
+        (*i)->RemoveListener(this);
+    }
+    m_parameters.clear();
+    m_current = m_parameters.end();
+}
+#endif
+
 void ParameterMenu::Add(Parameter* parameter)
 {
     m_parameters.push_back(parameter);

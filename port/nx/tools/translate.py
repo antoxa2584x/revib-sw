@@ -75,7 +75,7 @@ T = [
         14: ("speed", "швидкість", {"bubble": 1}),
     }),
     ("GAME/02_FILES.PAK", "TITLE/AL/02_AL.TMD", XY, {
-        0: ("= Back", "= Назад", {"keep": "left"}),
+        0: ("= Back", "B = Назад", {}),
         1: ("Insert\na music CD", "Оберіть музику\nна SD-картці", {}),
         2: ("Insert\nvib-ribbon disk", "Вставте\nдиск vib-ribbon", {}),
         4: ("Checking...", "Перевірка...", {}),
@@ -151,6 +151,7 @@ T = [
     ("GAME/02_FILES.PAK", "MESSAGE/02_AUTO.TMD", XY, {0: ("Auto", "Авто", {})}),
     ("GAME/02_FILES.PAK", "METERS/02_SPD_LBL.TMD", XY, {0: ("Target speed", "Цільова швидкість", {"keep": "left"})}),
     ("KIOSK/02_FILES.PAK", "MOVIE/KIOSK1/02_K1_PT.TMD", XY, {
+        2: ("x", "A", {"inside_loop": 1, "plane": ZY}),
         5: ("La la la la-\noh, what fun!", "Ла-ла-ла-ла,\nяк весело!", {}),
         6: ("Whoops!", "Ой-ой!", {}),
         7: ("That was close.", "Ледь не впав.", {}),
@@ -163,6 +164,7 @@ T = [
         14: ("It's really\nsimple!", "Це справді\nпросто!", {}),
     }),
     ("KIOSK/02_FILES.PAK", "MOVIE/KIOSK2/02_K2_PT.TMD", ZY, {
+        20: ("x", "A", {"inside_loop": 1}),
         0: ("Look out! There's a\nlot coming this way!", "Обережно! Сюди\nстільки всього летить!", {}),
         1: ("Press the\nbutton now", "Тисни\nкнопку зараз", {}),
         2: ("and you'll\njump right over.", "і ти\nперестрибнеш.", {}),
@@ -237,6 +239,7 @@ def is_loop(obj, ids):
 
 
 def patch_object(obj, english, ukrainian, opts, plane):
+    plane = opts.get("plane", plane)
     """(lines taken out, vertices added, lines added, colour, flag) for an object"""
     lines = [i for i, p in enumerate(obj.prims) if p.line() is not None]
     groups = components(obj, lines)
@@ -251,7 +254,19 @@ def patch_object(obj, english, ukrainian, opts, plane):
         rest = [g for g in groups if g is not frame]
         left = min(rest, key=lambda g: box(obj, g, plane)[0])
         keep |= set(left)
-        # what is left of the text after the kept picture
+    if opts.get("inside_loop"):
+        # a button's sign in its outline (the PlayStation's cross in a circle): only what is inside goes
+        frame = None
+
+        def inside(g):
+            b = box(obj, g, plane)
+            cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+            for l in groups:
+                lb = box(obj, l, plane)
+                if l is not g and area(lb) > 2 * area(b) and lb[0] < cx < lb[2] and lb[1] < cy < lb[3]:
+                    return True
+            return False
+        keep = set(i for g in groups if not inside(g) for i in g)
     text = [i for i in lines if i not in keep]
     tb = box(obj, text, plane)
     tw, th = tb[2] - tb[0], tb[3] - tb[1]
@@ -342,6 +357,7 @@ EN = [
         2: ("Play with\nmy own choice\nof CD", "Play with music\nfrom the SD card", {}),
     }),
     ("GAME/02_FILES.PAK", "TITLE/AL/02_AL.TMD", XY, {
+        0: ("= Back", "B = Back", {}),
         1: ("Insert\na music CD", "Choose music\non the SD card", {}),
     }),
     ("GAME/02_FILES.PAK", "TITLE/CD/02_CD.TMD", XY, {
@@ -351,6 +367,14 @@ EN = [
     }),
     ("GAME/02_FILES.PAK", "TITLE/MODE/02_MDU.TMD", XY, {
         7: ("my own\nCD", "my SD\nmusic", {"bubble": 1}),
+    }),
+    # the Switch's buttons for the PlayStation's: B goes back (Triangle), A is Cross
+    ("KIOSK/02_FILES.PAK", "MOVIE/KIOSK1/02_K1_PT.TMD", XY, {
+        2: ("x", "A", {"inside_loop": 1, "plane": ZY}),
+    }),
+    ("KIOSK/02_FILES.PAK", "MOVIE/KIOSK2/02_K2_PT.TMD", ZY, {
+        10: ("Press 'X' for waves", "Press 'A' for waves", {}),
+        20: ("x", "A", {"inside_loop": 1}),
     }),
 ]
 

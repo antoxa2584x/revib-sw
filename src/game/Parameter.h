@@ -119,6 +119,10 @@ public:
     void Update();
     void Draw();
     void Changed(Parameter* parameter);
+#ifdef PORT
+    /* lets go of its parameters (while they are still there: ~ScriptMenu()) */
+    void Clear();
+#endif
 
 private:
     void Rebuild();

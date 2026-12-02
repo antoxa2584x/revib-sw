@@ -108,7 +108,7 @@ static struct Settings {
     int screen = SCREEN_16_9;
     int hqMusic = 1;   /* the CD's stereo 44.1 kHz, or the console's mono 22 kHz */
     int gaussian = 0;  /* the sound chip's interpolation, or linear */
-    int crossOnA = 1;  /* A is Cross (and B Circle), or the buttons where the PlayStation has them */
+    int crossOnA = 1;  /* A Cross and B Triangle (the Switch's confirm and back), or the buttons where the PlayStation has them */
 } s_settings;
 
 static void LoadSettings()
@@ -223,13 +223,16 @@ static int PlayStationButtons(u64 held)
     if (held & (HidNpadButton_Left | HidNpadButton_StickLLeft)) b |= PS_LEFT;
     if (held & (HidNpadButton_Right | HidNpadButton_StickLRight)) b |= PS_RIGHT;
     if (s_settings.crossOnA) {
+        /* the Switch's ways: A confirms (Cross), B goes back (Triangle, in the European version) */
         if (held & HidNpadButton_A) b |= PS_CROSS;
-        if (held & HidNpadButton_B) b |= PS_CIRCLE;
+        if (held & HidNpadButton_B) b |= PS_TRIANGLE;
+        if (held & HidNpadButton_X) b |= PS_CIRCLE;
     } else {
+        /* where the PlayStation has them */
         if (held & HidNpadButton_B) b |= PS_CROSS;
         if (held & HidNpadButton_A) b |= PS_CIRCLE;
+        if (held & HidNpadButton_X) b |= PS_TRIANGLE;
     }
-    if (held & HidNpadButton_X) b |= PS_TRIANGLE;
     if (held & HidNpadButton_Y) b |= PS_SQUARE;
     if (held & HidNpadButton_L) b |= PS_L1;
     if (held & HidNpadButton_R) b |= PS_R1;

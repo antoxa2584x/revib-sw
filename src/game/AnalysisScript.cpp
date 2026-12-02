@@ -198,6 +198,9 @@ ScriptMenu::ScriptMenu()
 
 ScriptMenu::~ScriptMenu()
 {
+#ifdef PORT
+    m_menu.Clear(); /* (before its parameters go: Parameter.cpp) */
+#endif
     if (m_part != NULL) {
         m_part->Release();
     }

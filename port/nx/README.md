@@ -21,8 +21,9 @@ You need your own copy of the game: none of its files are here.
 4. Start it from the Homebrew Menu, best through an installed title (full
    memory) rather than the Album.
 
-The controller has the PlayStation's buttons: A Cross, B Circle, Y Square,
-X Triangle, L/R L1/R1, ZL/ZR L2/R2, Plus Start, Minus Select; the left
+The controller has the Switch's ways: A confirms (Cross), B goes back
+(Triangle, the European version's cancel), X is Circle, Y Square,
+L/R L1/R1, ZL/ZR L2/R2, Plus Start, Minus Select; the left
 stick works as the D-pad.
 
 The picture is the lines drawn again at the screen's resolution, stretched
@@ -35,7 +36,7 @@ to 16:9. `/switch/vibribbon/settings.ini` can change that and more, one
 | `screen`     | 4:3, as on a television of the time  | 16:9 (the default)                     |
 | `hq_music`   | as the console played it (mono, 22 kHz) | the disc's stereo 44.1 kHz (the default) |
 | `gaussian`   | sounds interpolated linearly (the default) | the sound chip's Gaussian filter |
-| `cross_on_a` | B is Cross, A Circle (the PlayStation's places) | A is Cross, B Circle (the default) |
+| `cross_on_a` | the PlayStation's places (B Cross, A Circle, X Triangle) | A Cross, B Triangle, X Circle (the default) |
 
 The game never saved anything; its high scores and options are kept in
 `/switch/vibribbon/record.bin`, the log in `vib.log`.
@@ -46,7 +47,7 @@ Ukrainian is a language of its own: the game's language screen has a
 sixth name, УКРАЇНСЬКА, after ITALIANO (the second row is FRANÇAIS,
 ITALIANO, УКРАЇНСЬКА). Every word the game draws is translated: the menus,
 the messages, the results and Vibri's comments, the "How to play" tutorial
-(which names the Switch's buttons: A for Cross). The other languages are as
+(which names the Switch's buttons: A for Cross, B to go back). The other languages are as
 on the disc, but for English's words about its own CD, which speak of the SD
 card now ("Play with music from the SD card", "Choose music on the SD card").
 

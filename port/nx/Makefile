@@ -8,7 +8,7 @@
 
 .DEFAULT_GOAL   := all
 WABT            ?= $(HOME)/wabt-1.0.42
-BUILD           := build/nx
+BUILD           ?= build/nx
 OUT             := $(BUILD)/out
 
 GAME_DIR        := src/game
@@ -39,7 +39,7 @@ RUNTIME_FLAGS   := $(OPT) -std=gnu++17 -fno-exceptions -fno-rtti -Wall -Wno-unus
                    -Wno-unused-variable -Wno-unused-parameter -DPORT -DPORT_NX $(INCLUDES)
 EXPORTS         := _port_boot_main,_port_fiber_run,_port_loader_data,_port_loader_data_size,_port_loader_restored,_port_set_hq_music,_port_set_gaussian
 # 16 MB of memory, which never grows: a primitive's 24-bit link (addPrim) holds any address
-WASM_LDFLAGS    := $(OPT) -sSTANDALONE_WASM -sINITIAL_MEMORY=16MB -sALLOW_MEMORY_GROWTH=0 -sSTACK_SIZE=256KB \
+WASM_LDFLAGS    := $(OPT) $(WASM_EXTRA) -sSTANDALONE_WASM -sINITIAL_MEMORY=16MB -sALLOW_MEMORY_GROWTH=0 -sSTACK_SIZE=256KB \
                    -sERROR_ON_UNDEFINED_SYMBOLS=0 -sEXPORTED_FUNCTIONS=$(EXPORTS) --no-entry
 
 # $(1): the module, $(2): its sources' list, $(3): its define
