@@ -264,38 +264,58 @@ static void Status(const std::string& text)
 static void MeasureProgress(int done, int of)
 {
     char text[96];
-    snprintf(text, sizeof(text), "%d / %d", done + 1, of);
+    snprintf(text, sizeof(text), "Читаю музику: %d / %d", done + 1, of);
     VideoDrawFrame(s_settings.picture, s_settings.screen);
-    VideoText(24, 680, text, 0x909090, 24);
+    VideoRect(0, 0, 1280, 720, 0, 215);
+    VideoText(80, 340, text, 0xFFFFFF, 32);
     VideoPresent();
 }
 
-/* every file of VIB_DIR/music, its folders in turn, as one audio CD */
-static void InsertMusic()
+/* the folder the picker starts in: where it was last, or VIB_DIR/music, or the card's root */
+#define MUSIC_DIR_FILE VIB_DIR "/music_dir.txt"
+
+static std::string MusicStartDir()
 {
-    Album all;
-    all.name = "music";
-    all.dir = VIB_DIR "/music";
-    for (const Album& album : ScanMusic()) {
-        std::string folder = album.dir.size() > all.dir.size() ? album.dir.substr(all.dir.size() + 1) + "/" : "";
-        for (const std::string& file : album.files) {
-            all.files.push_back(folder + file);
+    char line[1024] = "";
+    if (FILE* f = fopen(MUSIC_DIR_FILE, "r")) {
+        if (fgets(line, sizeof(line), f)) {
+            line[strcspn(line, "\r\n")] = 0;
+        }
+        fclose(f);
+    }
+    for (std::string dir : { std::string(line), std::string(VIB_DIR "/music") }) {
+        struct stat st;
+        if (!dir.empty() && stat(dir.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) {
+            return dir;
         }
     }
-    Disc* disc = all.files.empty() ? nullptr : AudioDisc(all, MeasureProgress);
+    return "sdmc:/";
+}
+
+/* the tracks chosen, as an audio CD put in the drive */
+static void InsertMusic(const std::vector<std::string>& files)
+{
+    if (FILE* f = fopen(MUSIC_DIR_FILE, "w")) {
+        fprintf(f, "%s\n", PickerDir().c_str());
+        fclose(f);
+    }
+    Album album;
+    album.name = files.size() == 1 ? files[0].substr(files[0].rfind('/') + 1) : PickerDir().substr(PickerDir().rfind('/') + 1);
+    album.files = files;
+    Disc* disc = AudioDisc(album, MeasureProgress);
     if (disc == nullptr) {
-        Status("Put music (MP3, FLAC, OGG, WAV) in /switch/vibribbon/music.");
+        Status("Ці файли не вдалося прочитати.");
         return;
     }
-    Log("music: %d files\n", (int)all.files.size());
+    Log("music: %d files from %s\n", (int)files.size(), PickerDir().c_str());
     SwapDisc(disc);
 }
 
 static void OnScreen(int screen)
 {
     if (screen == SCREEN_CD_CHANGE || screen == SCREEN_ALERT_AUDIO_CD_IN) {
-        if (s_lid != 1) {
-            InsertMusic();
+        if (s_lid != 1 && !PickerIsOpen()) {
+            PickerOpen(MusicStartDir());
         }
     } else if (screen == SCREEN_ALERT_VIB_CD_IN) {
         if (s_disc != s_gameDisc && !(s_lid == 1 && s_nextDisc == s_gameDisc)) {
@@ -306,10 +326,11 @@ static void OnScreen(int screen)
 
 static void Quit();
 
-/* the frame kept, and a message over it */
+/* the frame kept, and the picker or a message over it */
 static void Render()
 {
     VideoDrawFrame(s_settings.picture, s_settings.screen);
+    PickerDraw();
     if (NowMs() < s_statusUntil) {
         VideoRect(0, 660, 1280, 60, 0, 160);
         VideoText(24, 674, s_status.c_str(), 0xFFFFFF, 26);
@@ -317,7 +338,12 @@ static void Render()
     VideoPresent();
 }
 
-/* the system's and the controller's events, the lid */
+/* the buttons that closed the picker: kept from the game until let go (the sticks' directions aside) */
+static const u64 STICK_DIRECTIONS = HidNpadButton_StickLLeft | HidNpadButton_StickLRight | HidNpadButton_StickLUp |
+    HidNpadButton_StickLDown | HidNpadButton_StickRLeft | HidNpadButton_StickRRight | HidNpadButton_StickRUp | HidNpadButton_StickRDown;
+static bool s_padHeldBack;
+
+/* the system's and the controller's events, the picker, the lid */
 static void Pump()
 {
     if (!appletMainLoop()) {
@@ -332,6 +358,18 @@ static void Pump()
     padUpdate(&s_pad);
     s_held = padGetButtons(&s_pad);
     s_down = padGetButtonsDown(&s_pad);
+    if (PickerIsOpen()) {
+        std::vector<std::string> files;
+        int result = PickerInput(s_held, s_down, files);
+        if (result != PICKER_NONE) {
+            s_padHeldBack = true;
+        }
+        if (result == PICKER_INSERT) {
+            InsertMusic(files);
+        }
+    } else if (s_padHeldBack && !(s_held & ~STICK_DIRECTIONS)) {
+        s_padHeldBack = false;
+    }
     UpdateLid();
 }
 
@@ -423,12 +461,17 @@ u32 w2c_env_js_fast(struct w2c_env*)
 
 u32 w2c_env_js_paused(struct w2c_env*)
 {
-    return 0;
+    return PickerIsOpen();
 }
 
 void w2c_env_js_sleep(struct w2c_env*, u32 ms)
 {
     Pump();
+    if (PickerIsOpen()) {
+        /* (the game waits in a loop while it is paused: the picker at the screen's pace) */
+        Render();
+        ms = ms > 8 ? 8 : ms;
+    }
     if (ms > 0) {
         svcSleepThread((int64_t)ms * 1000000);
     }
@@ -473,7 +516,10 @@ u32 w2c_env_js_cd_toc(struct w2c_env*, u32 starts, u32 max)
 
 u32 w2c_env_js_pad(struct w2c_env*, u32 port)
 {
-    return port == 0 ? PlayStationButtons(s_held) : 0;
+    if (port != 0 || PickerIsOpen() || s_padHeldBack) {
+        return 0;
+    }
+    return PlayStationButtons(s_held);
 }
 
 void w2c_env_js_menu(struct w2c_env*, u32 screen, u32, u32, u32, u32, u32, u32)

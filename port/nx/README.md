@@ -11,11 +11,13 @@ You need your own copy of the game: none of its files are here.
 1. Copy `vibribbon.nro` to `/switch/vibribbon/` on the SD card.
 2. Put the disc image of *Vib-Ribbon* (PAL, SCES-02873) next to it: its
    `.cue` file and all of its `.bin` files.
-3. For *Play with my own choice of CD*, put music (MP3, FLAC, OGG, WAV) in
-   `/switch/vibribbon/music/`, in folders or not. When the game asks for a
-   music CD, all of it goes in as one (up to 99 tracks, folder by folder,
-   in the order of their names), and the game's own track select chooses;
-   when it asks for the *Vib-Ribbon* disc again, that goes back in.
+3. For *Play with my own choice of CD* (*Грати з власним диском*): when the
+   game asks for a music CD, a picker shows the SD card's folders over it.
+   Choose a whole folder (Y), or tracks one by one (A, in the order wanted,
+   from any folders), then put the disc in (Plus); B goes up a folder,
+   Minus cancels. MP3, FLAC, OGG and WAV, up to 99 tracks. It starts where
+   it was last (`music_dir.txt`), or in `/switch/vibribbon/music/`. When the
+   game asks for the *Vib-Ribbon* disc again, that goes back in.
 4. Start it from the Homebrew Menu, best through an installed title (full
    memory) rather than the Album.
 
@@ -78,7 +80,8 @@ python3 port/nx/tools/translate.py disc.bin port/nx/romfs/ua.bin previews/
   LoaderData they hand on, and answers the runtime's calls (`psx.h`'s
   `js_*`); `video.cpp` draws the frames with SDL2 (the sharp lines as
   triangles, their edges smoothed); `disc.cpp` reads the `.cue` and `.bin`
-  files and makes audio CDs of the music; `fiber.s` switches the native
+  files and makes audio CDs of the music; `picker.cpp` chooses the music
+  on the SD card; `fiber.s` switches the native
   stacks of the game's sound thread, a fiber.
 - The host sleeps and reads the discs at once, so the runtime needs no
   Asyncify: `sys.cpp`'s fibers call the host instead (`nx_fiber_*`).

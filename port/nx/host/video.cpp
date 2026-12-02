@@ -23,10 +23,15 @@ static std::vector<uint8_t> s_rgba;
 static std::vector<int32_t> s_ops;
 static int s_w, s_h, s_fallback = 1;
 
-/* the font: ASCII, baked at FONT_PX */
-#define FONT_PX 48
+/* the font: Latin, Cyrillic and a few signs, packed at FONT_PX */
+#define FONT_PX 44
 #define FONT_ATLAS 1024
-static stbtt_bakedchar s_chars[96];
+struct FontRange {
+    int first, count;
+};
+static const FontRange s_ranges[] = { { 32, 95 }, { 160, 224 }, { 0x400, 96 }, { 0x2010, 24 }, { 0x2190, 4 }, { 0x2212, 1 } };
+#define NUM_RANGES (int)(sizeof(s_ranges) / sizeof(s_ranges[0]))
+static stbtt_packedchar s_chars[NUM_RANGES][224];
 static SDL_Texture* s_fontTexture;
 static float s_ascent;
 
@@ -42,10 +47,16 @@ static bool FontInit()
         return false;
     }
     const unsigned char* data = (const unsigned char*)font.address;
-    std::vector<unsigned char> alpha(FONT_ATLAS * FONT_ATLAS / 2);
-    if (stbtt_BakeFontBitmap(data, stbtt_GetFontOffsetForIndex(data, 0), FONT_PX, alpha.data(), FONT_ATLAS, FONT_ATLAS / 2, 32, 96, s_chars) == 0) {
+    std::vector<unsigned char> alpha(FONT_ATLAS * FONT_ATLAS);
+    stbtt_pack_context pack;
+    if (!stbtt_PackBegin(&pack, alpha.data(), FONT_ATLAS, FONT_ATLAS, 0, 1, nullptr)) {
         return false;
     }
+    stbtt_PackSetOversampling(&pack, 1, 1);
+    for (int i = 0; i < NUM_RANGES; i++) {
+        stbtt_PackFontRange(&pack, data, 0, FONT_PX, s_ranges[i].first, s_ranges[i].count, s_chars[i]);
+    }
+    stbtt_PackEnd(&pack);
     stbtt_fontinfo info;
     stbtt_InitFont(&info, data, stbtt_GetFontOffsetForIndex(data, 0));
     int ascent, descent, gap;
@@ -55,7 +66,7 @@ static bool FontInit()
     for (size_t i = 0; i < alpha.size(); i++) {
         rgba[i] = 0x00FFFFFFu | ((uint32_t)alpha[i] << 24);
     }
-    s_fontTexture = SDL_CreateTexture(s_renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, FONT_ATLAS, FONT_ATLAS / 2);
+    s_fontTexture = SDL_CreateTexture(s_renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, FONT_ATLAS, FONT_ATLAS);
     SDL_UpdateTexture(s_fontTexture, nullptr, rgba.data(), FONT_ATLAS * 4);
     SDL_SetTextureBlendMode(s_fontTexture, SDL_BLENDMODE_BLEND);
     SDL_SetTextureScaleMode(s_fontTexture, SDL_ScaleModeLinear);
@@ -321,7 +332,6 @@ void VideoPresent()
 
 /* --- the messages' drawing, in 1280 x 720 --- */
 
-
 void VideoRect(int x, int y, int w, int h, uint32_t rgb, int alpha)
 {
     float k = s_outH / 720.0f;
@@ -331,16 +341,55 @@ void VideoRect(int x, int y, int w, int h, uint32_t rgb, int alpha)
     SDL_RenderFillRect(s_renderer, &r);
 }
 
+/* the next character of UTF-8 text (a bad sequence: '?') */
+static int NextCodepoint(const char*& p)
+{
+    const unsigned char* s = (const unsigned char*)p;
+    int c = s[0], n = 0;
+    if (c < 0x80) {
+        n = 0;
+    } else if ((c & 0xE0) == 0xC0) {
+        c &= 0x1F, n = 1;
+    } else if ((c & 0xF0) == 0xE0) {
+        c &= 0x0F, n = 2;
+    } else if ((c & 0xF8) == 0xF0) {
+        c &= 0x07, n = 3;
+    } else {
+        p++;
+        return '?';
+    }
+    for (int i = 1; i <= n; i++) {
+        if ((s[i] & 0xC0) != 0x80) {
+            p += i;
+            return '?';
+        }
+        c = c << 6 | (s[i] & 0x3F);
+    }
+    p += n + 1;
+    return c;
+}
+
+/* the quad of a character, the pen moved on; '?' for one the font does not have */
+static void Quad(int c, float* x, stbtt_aligned_quad* q)
+{
+    for (int pass = 0; pass < 2; pass++) {
+        for (int i = 0; i < NUM_RANGES; i++) {
+            if (c >= s_ranges[i].first && c < s_ranges[i].first + s_ranges[i].count) {
+                float y = 0;
+                stbtt_GetPackedQuad(s_chars[i], FONT_ATLAS, FONT_ATLAS, c - s_ranges[i].first, x, &y, q, 0);
+                return;
+            }
+        }
+        c = '?';
+    }
+}
+
 int VideoTextWidth(const char* text, int size)
 {
-    float x = 0, y = 0;
-    for (const char* p = text; *p; p++) {
-        int c = (unsigned char)*p;
-        if (c < 32 || c >= 128) {
-            c = '?';
-        }
+    float x = 0;
+    for (const char* p = text; *p;) {
         stbtt_aligned_quad q;
-        stbtt_GetBakedQuad(s_chars, FONT_ATLAS, FONT_ATLAS / 2, c - 32, &x, &y, &q, 1);
+        Quad(NextCodepoint(p), &x, &q);
     }
     return (int)(x * size / FONT_PX);
 }
@@ -352,17 +401,13 @@ int VideoText(int x, int y, const char* text, uint32_t rgb, int size)
     }
     float k = s_outH / 720.0f;
     float scale = (float)size / FONT_PX;
-    float px = 0, py = 0;
+    float px = 0;
     SDL_SetTextureColorMod(s_fontTexture, rgb >> 16, (rgb >> 8) & 255, rgb & 255);
-    for (const char* p = text; *p; p++) {
-        int c = (unsigned char)*p;
-        if (c < 32 || c >= 128) {
-            c = '?';
-        }
+    for (const char* p = text; *p;) {
         stbtt_aligned_quad q;
-        stbtt_GetBakedQuad(s_chars, FONT_ATLAS, FONT_ATLAS / 2, c - 32, &px, &py, &q, 1);
-        SDL_Rect src = { (int)(q.s0 * FONT_ATLAS), (int)(q.t0 * FONT_ATLAS / 2),
-                         (int)((q.s1 - q.s0) * FONT_ATLAS + 0.5f), (int)((q.t1 - q.t0) * FONT_ATLAS / 2 + 0.5f) };
+        Quad(NextCodepoint(p), &px, &q);
+        SDL_Rect src = { (int)(q.s0 * FONT_ATLAS + 0.5f), (int)(q.t0 * FONT_ATLAS + 0.5f),
+                         (int)((q.s1 - q.s0) * FONT_ATLAS + 0.5f), (int)((q.t1 - q.t0) * FONT_ATLAS + 0.5f) };
         SDL_FRect dst = { (x + q.x0 * scale) * k, (y + (q.y0 + s_ascent) * scale) * k,
                           (q.x1 - q.x0) * scale * k, (q.y1 - q.y0) * scale * k };
         SDL_RenderCopyF(s_renderer, s_fontTexture, &src, &dst);

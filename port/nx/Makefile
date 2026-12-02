@@ -104,7 +104,7 @@ NX_LIBS         := -L$(PORTLIBS)/lib -lSDL2 -lEGL -lGLESv2 -lglapi -ldrm_nouveau
 
 NX_OBJ          := $(BUILD)/switch/title.o $(BUILD)/switch/game.o $(BUILD)/switch/kiosk.o \
                    $(BUILD)/switch/wasm-rt-impl.o $(BUILD)/switch/wasm-rt-mem-impl.o $(BUILD)/switch/wasm-rt-exceptions-impl.o \
-                   $(BUILD)/switch/main.o $(BUILD)/switch/video.o $(BUILD)/switch/disc.o $(BUILD)/switch/ua.o $(BUILD)/switch/codecs.o $(BUILD)/switch/fiber.o
+                   $(BUILD)/switch/main.o $(BUILD)/switch/video.o $(BUILD)/switch/disc.o $(BUILD)/switch/ua.o $(BUILD)/switch/picker.o $(BUILD)/switch/codecs.o $(BUILD)/switch/fiber.o
 
 $(BUILD)/switch/%.o: $(BUILD)/gen/%.c
 	@mkdir -p $(dir $@)

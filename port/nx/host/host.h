@@ -71,7 +71,7 @@ std::string FindCue(const std::string& dir);
 /* a folder of music: its name, and the audio CD made of it once chosen */
 struct Album {
     std::string name;
-    std::string dir;
+    std::string dir;   /* the files' folder (empty: the files are paths) */
     std::vector<std::string> files;
 };
 /* the folders in VIB_DIR/music (its own files are one album too) */
@@ -90,6 +90,18 @@ bool UaRead(int lba, uint8_t* dest);
 /* a sector of the disc as read: the directories send the game to the files rebuilt */
 void UaPatchSector(int lba, uint8_t* sector);
 
+/* --- the music picker (picker.cpp): files of the SD card chosen for an audio CD --- */
+
+enum { PICKER_NONE, PICKER_CANCEL, PICKER_INSERT };
+/* shown over the game, from folder `dir` */
+void PickerOpen(const std::string& dir);
+bool PickerIsOpen();
+/* the controller this frame; PICKER_INSERT with the paths of the tracks chosen, in order */
+int PickerInput(uint64_t held, uint64_t down, std::vector<std::string>& files);
+void PickerDraw();
+/* the folder it was last in */
+std::string PickerDir();
+
 /* --- the screen (video.cpp) --- */
 
 enum { PICTURE_SHARP, PICTURE_CONSOLE };
@@ -105,7 +117,7 @@ void VideoPresent();
 
 /* the messages' drawing, in 1280 x 720 */
 void VideoRect(int x, int y, int w, int h, uint32_t rgb, int alpha);
-/* text at (x, y) (its top), `size` pixels high; its width */
+/* text (UTF-8) at (x, y) (its top), `size` pixels high; its width */
 int VideoText(int x, int y, const char* text, uint32_t rgb, int size = 32);
 int VideoTextWidth(const char* text, int size = 32);
 

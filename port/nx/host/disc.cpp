@@ -482,7 +482,7 @@ Disc* AudioDisc(const Album& album, void (*progress)(int done, int of))
         if (progress) {
             progress(i, count);
         }
-        std::string path = album.dir + "/" + album.files[i];
+        std::string path = album.dir.empty() ? album.files[i] : album.dir + "/" + album.files[i];
         uint64_t frames;
         uint32_t rate;
         if (!Measure(path, frames, rate)) {
