@@ -98,6 +98,9 @@ int Disc::raw(int lba, uint8_t* dest)
 bool Disc::data(int lba, uint8_t* dest)
 {
     const Track& t = tracks[0];
+    if (UaRead(lba, dest)) {
+        return true;
+    }
     if (t.audio || t.file < 0 || lba < 0) {
         return false;
     }
@@ -108,6 +111,7 @@ bool Disc::data(int lba, uint8_t* dest)
         return false;
     }
     memcpy(dest, sector + t.dataOffset, 2048);
+    UaPatchSector(lba, dest);
     return true;
 }
 

@@ -41,6 +41,30 @@ static u_char s_objects[148] = {
     102, 0,   0,   0,
 };
 
+#ifdef PORT_NX
+/*
+ * The Switch's port: Ukrainian in place of English. The letters of CP1251
+ * (А to я, then Ґ ґ Є є І і Ї ї « ») are the objects the port's patch adds
+ * after the font's own 113 (port/nx/tools/translate.py); -1: not one of them.
+ */
+static int PortCyrillicObject(u_char c)
+{
+    static const u_char s_extra[] = { 0xA5, 0xB4, 0xAA, 0xBA, 0xB2, 0xB3, 0xAF, 0xBF, 0xAB, 0xBB };
+    if (LanguageSelect::GetLanguage() != 1) {
+        return -1;
+    }
+    if (c >= 0xC0) {
+        return 113 + (c - 0xC0);
+    }
+    for (int i = 0; i < (int)sizeof(s_extra); i++) {
+        if (c == s_extra[i]) {
+            return 113 + 64 + i;
+        }
+    }
+    return -1;
+}
+#endif
+
 GteFixed Font::s_scale;
 GteFixed Font::s_x;
 GteFixed Font::s_y;
@@ -137,7 +161,13 @@ void Font::Draw(const char* text, int jitter)
             GsGetLs(&s_coord, &local);
             GsSetLsMatrix(&local);
             u_char* objects = LanguageSelect::GetLanguage() == LANGUAGE_JAPANESE ? s_japaneseObjects : s_objects;
+#ifdef PORT_NX
+            int cyrillic = PortCyrillicObject((u_char)*text);
+            TmdLineObj* object = cyrillic >= 0 && cyrillic < s_model->m_numObjects
+                ? s_model->m_objects[cyrillic] : s_model->m_objects[objects[glyph]];
+#else
             TmdLineObj* object = s_model->m_objects[objects[glyph]];
+#endif
             column++;
             SetLook(object, Fixed::FromRaw((jitter + ((int)s_extraJitter.m_value << 12)) << 4), s_passes.m_value);
             object->Draw(0, NULL);

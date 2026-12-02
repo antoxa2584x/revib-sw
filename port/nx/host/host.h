@@ -81,6 +81,15 @@ std::vector<Album> ScanMusicIn(const std::string& root);
 /* an audio CD of the album's tracks, each after two seconds of silence; `progress` is told as they are measured */
 Disc* AudioDisc(const Album& album, void (*progress)(int done, int of));
 
+/* --- the Ukrainian translation (ua.cpp) --- */
+
+/* reads the patch made by port/nx/tools/translate.py and rebuilds, from the game's disc, the files it changes */
+bool UaInit(Disc* disc, const std::string& patchPath);
+/* a sector of a file rebuilt (past the end of the disc): 1, or 0 if it is not one */
+bool UaRead(int lba, uint8_t* dest);
+/* a sector of the disc as read: the directories send the game to the files rebuilt */
+void UaPatchSector(int lba, uint8_t* sector);
+
 /* --- the screen (video.cpp) --- */
 
 enum { PICTURE_SHARP, PICTURE_CONSOLE };

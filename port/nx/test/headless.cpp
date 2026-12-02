@@ -5,7 +5,7 @@
  * ucontext. Pictures of given frames are written as PPM files, buttons
  * pressed on given frames.
  *
- *   headless <disc.cue> <frames> <out dir> [music=<dir>] [frame:buttons ...]
+ *   headless <disc.cue> <frames> <out dir> [ua=<ua.bin>] [music=<dir>] [frame:buttons ...]
  *
  * `buttons` is the PlayStation's bits in hex (psx.h's js_pad); a picture is
  * written every 50 frames.
@@ -258,7 +258,9 @@ int main(int argc, char** argv)
     s_out = argv[3];
     for (int i = 4; i < argc; i++) {
         int frame, buttons;
-        if (!strncmp(argv[i], "music=", 6)) {
+        if (!strncmp(argv[i], "ua=", 3)) {
+            UaInit(s_gameDisc, argv[i] + 3);
+        } else if (!strncmp(argv[i], "music=", 6)) {
             s_music = argv[i] + 6;
         } else if (sscanf(argv[i], "%d:%x", &frame, &buttons) == 2) {
             s_buttons[frame] = buttons;

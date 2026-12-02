@@ -754,7 +754,11 @@ int TitleDraw::DrawClear(int jitter)
     /* the courses' names, in each language */
     static const char* courseNames[NUM_LANGUAGES][5] = {
         { "Bronze", "Silber", "Gold", "Einzelner Track", "Alle Tracks" },
+#ifdef PORT_NX /* the Switch's port: Ukrainian in place of English (CP1251, Font.cpp) */
+        { "\xE1\xF0\xEE\xED\xE7\xE0", "\xF1\xF0\xB3\xE1\xEB\xEE", "\xE7\xEE\xEB\xEE\xF2\xEE", "\xCE\xE4\xE8\xED \xF2\xF0\xE5\xEA", "\xD3\xF1\xB3 \xF2\xF0\xE5\xEA\xE8" },
+#else
         { "bronze", "silver", "gold", "Single track", "All tracks" },
+#endif
         { "bronce", "plata", "oro", "Una canci~bn", "Todas las canciones" },
         { "Bronze", "Argent", "Or", "Sur un morceau", "Sur tous les morceaux" },
         { "bronzo", "argento", "oro", "Canzone singola", "Tutte le canzoni" },
@@ -788,7 +792,11 @@ int TitleDraw::DrawClear(int jitter)
     /* the bonus, and the score, in each language */
     static const char* bonusTexts[NUM_LANGUAGES][3] = {
         { "Extra Bonus!", "Ja! Gut gemacht!", "Das gibt %d Punkte" },
+#ifdef PORT_NX
+        { "\xC5\xEA\xF1\xF2\xF0\xE0 \xE1\xEE\xED\xF3\xF1!", "\xD2\xE0\xEA! \xD7\xF3\xE4\xEE\xE2\xEE!", "\xD6\xE5 %d \xEE\xF7\xEE\xEA" },
+#else
         { "Extra bonus!", "Yes! Well done!", "That's %d points" },
+#endif
         { "~mExtra bonus!", "~mS~T! ~mBien hecho!", "Eso son %d puntos" },
         { "Extra bonus!", "Oui! Bien jou~M!", "~Ia fait %d points" },
         { "Bonus extra!", "Si! Ben fatto!", "Questo vale %d punti" },
@@ -797,7 +805,11 @@ int TitleDraw::DrawClear(int jitter)
     /* Vibri's comments when the score does not pass */
     static const char* comments[NUM_LANGUAGES][4] = {
         { "L~G~Ht zu w~jnschen ~jbrig!", "Ziemlich gut, oder?", "Vibri ist gl~jcklich.", "Yeah! Yeah! Yeah!" },
+#ifdef PORT_NX
+        { "\xD2\xE0\xEA \xF2\xF0\xE8\xEC\xE0\xF2\xE8!", "\xCD\xE5\xEF\xEE\xE3\xE0\xED\xEE, \xE5\xE3\xE5 \xE6?", "\xC2\xB3\xE1\xF0\xB3 \xF9\xE0\xF1\xEB\xE8\xE2\xE8\xE9.", "\xD2\xE0\xEA! \xD2\xE0\xEA! \xD2\xE0\xEA!" },
+#else
         { "Way to go!", "Pretty good, huh?", "Vibri's happy.", "Yeah! Yeah! Yeah!" },
+#endif
         { "~mV~Ta libre!", "No est~F mal, ~neh?", "Vibri est~F contento.", "~mS~T! ~nS~T! ~mS~T!" },
         { "C'est le rythme ~D suivre!", "Super, hein?", "Vibri est ravi.", "Ouais! Ouais! Ouais!" },
         { "Pronti? Via!", "Molto bene, eh?", "Vibri ~N contento.", "Si! Si! Si!" },
@@ -806,7 +818,11 @@ int TitleDraw::DrawClear(int jitter)
     /* the texts of the steps of the medal sequence */
     static const char* stepTexts[NUM_LANGUAGES][10] = {
         { "Gut gemacht. Weiter geht's!", "Gro~Hartig! Gl~jckwunsch.", "Gut gemacht. Weiter geht's!", "Gro~Hartig! Gl~jckwunsch.", "Die %s-Parcourse Bestleistung \nist", "%d Punkte", "%d Punkte", "Oh ja, es ist ein Rekord.", "Gro~Hartig! Gl~jckwunsch.", "Jippiiee!" },
+#ifdef PORT_NX
+        { "\xD7\xF3\xE4\xEE\xE2\xEE. \xD2\xE0\xEA \xF2\xF0\xE8\xEC\xE0\xF2\xE8!", "\xCA\xEB\xE0\xF1! \xC2\xB3\xF2\xE0\xFE.", "\xD7\xF3\xE4\xEE\xE2\xEE. \xD2\xE0\xEA \xF2\xF0\xE8\xEC\xE0\xF2\xE8!", "\xCA\xEB\xE0\xF1! \xC2\xB3\xF2\xE0\xFE.", "\xCD\xE0 \xF2\xF0\xE0\xF1\xB3 %s \xF2\xE8 \xEC\xE0\xBA\xF8", "%d \xEE\xF7\xEE\xEA", "%d \xEE\xF7\xEE\xEA", "\xB2 \xF2\xE0\xEA! \xD6\xE5 \xF0\xE5\xEA\xEE\xF0\xE4.", "\xCA\xEB\xE0\xF1! \xC2\xB3\xF2\xE0\xFE.", "\xD3\xF0\xE0-\xE0!" },
+#else
         { "Well done. Way to go!", "Nice one! Congratulations.", "Well done. Way to go!", "Nice one! Congratulations.", "The %s course score is", "%d points", "%d points", "And yes! It's a high score.", "Nice one! Congratulations.", "Yippee!" },
+#endif
         { "Bien hecho. ~mV~Ta libre!", "~mNo est~F mal! Enhorabuena.", "Bien hecho. ~mV~Ta libre!", "~mNo est~F mal! Enhorabuena.", "La puntuaci~bn del \ncircuito %s es", "%d puntos", "%d puntos", "~mS~T! Es una puntuacti~bn alta.", "~mNo est~F mal! Enhorabuena.", "~mYupiiii!" },
         { "Bien jou~M! C'est le bon rythme!", "H~M h~M super! F~Mlicitations!", "Bien jou~M! C'est le rythme ~D suivre!", "Bravo!! F~Mlicitations.", "Pour %s, le score est", "de %d points", "de %d points", "H~M! C'est un des meilleurs scores!", "Epatant! F~Mlicitations.", "Youpi!" },
         { "Ben fatto. Pronti? Via!", "Bella questa! Complimenti.", "Ben fatto. Pronti? Via!", "Bella questa! Complimenti.", "Il punteggio di rotta %s ~N", "%d punti", "%d punti", "E si! ~K un punteggio elevato.", "Bella questa! Complimenti.", "Yippee!" },
@@ -816,7 +832,11 @@ int TitleDraw::DrawClear(int jitter)
     /* the time taken to reach the target speed (Japanese: shown differently) */
     static const char* speedTexts[NUM_LANGUAGES][3] = {
         { "%d Sekunden ben~ctigt, um angepeiltes", "\nZiel zu erreichen.", NULL },
+#ifdef PORT_NX
+        { "\xC7\xE0 %d \xF1\xE5\xEA\xF3\xED\xE4 \xF2\xE8 \xE4\xEE\xF1\xFF\xE3", "\n\xF6\xB3\xEB\xFC\xEE\xE2\xEE\xBF \xF8\xE2\xE8\xE4\xEA\xEE\xF1\xF2\xB3.", NULL },
+#else
         { "It took %d seconds to reach", "\nthe target speed.", NULL },
+#endif
         { "Te llevo %d segundos para alcanzar tu", "\nvelocidad objectivo.", NULL },
         { "Vitesse cible atteinte en %d secondes.", "\n", NULL },
         { "Ci sono volute %d secondi per arrivare", "\ndalla tua velocit~D ideale.", NULL },
@@ -1119,7 +1139,11 @@ int TitleDraw::DrawAgain(int jitter)
     /* what Vibri says when a course is lost, in each language: the comments, and the third one's punch line */
     static const char* failComments[NUM_LANGUAGES][5] = {
         { "Waah! Waah!", "Wir brauchen mehr ~fbung!", "Vibri kann nicht mehr...", "Grrrrrrrggh!!", "nur ein Witz!" },
+#ifdef PORT_NX
+        { "\xD3\xE0-\xE0! \xD3\xE0-\xE0!", "\xD2\xF0\xE5\xE1\xE0 \xE1\xB3\xEB\xFC\xF8\xE5 \xF2\xF0\xE5\xED\xF3\xE2\xE0\xF2\xE8\xF1\xFF!", "\xC2\xB3\xE1\xF0\xB3 \xE1\xB3\xEB\xFC\xF8\xE5 \xED\xE5 \xEC\xEE\xE6\xE5...", "\xC3\xF0\xF0\xF0\xF0\xF0\xF0\xF0!!", "\xE6\xE0\xF0\xF2\xF3\xFE!" },
+#else
         { "Waah! Waah!", "We need more practice!", "Vibri can't go on...", "Grrrrrrrggh!!", "only joking!" },
+#endif
         { "~mBuaah! ~mBuaah!", "~mNecesitamos practicar!", "Vibri ya no puede m~Fs...", "~m~mGrrrrrrrggh!!", "~mes una broma!" },
         { "Ouin! Ouin!", "Un peu plus d'entra~Rnement?", "Vibri n'en peut plus...", "Grrrrh!", "Poisson d'Avril!!!" },
         { "Waah! Waah!", "Ci servano un p~a pi~g di pratica!", "Vibri non pu~a proseguire...", "Grrrrrrrggh!!", "sto scherzando!" },
@@ -1129,7 +1153,11 @@ int TitleDraw::DrawAgain(int jitter)
     /* "game over" and "time up" (a speed course), in each language */
     static const char* endTexts[NUM_LANGUAGES][2] = {
         { "Spiel zu Ende", "Zeit zu Ende" },
+#ifdef PORT_NX
+        { "\xCA\xB3\xED\xE5\xF6\xFC \xE3\xF0\xE8", "\xF7\xE0\xF1 \xE2\xE8\xE9\xF8\xEE\xE2" },
+#else
         { "Game Over", "time up" },
+#endif
         { "Fin del juego", "se acab~b el tiempo" },
         { "Fin du jeu", "temps ~Mcoul~M." },
         { "Fine", "tempo esaurito" },

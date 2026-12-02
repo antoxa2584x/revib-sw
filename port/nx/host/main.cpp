@@ -680,6 +680,11 @@ int main(int argc, char** argv)
         Fail(error);
     }
     Log("disc: %s, %d tracks\n", cue.c_str(), (int)s_gameDisc->tracks.size());
+    /* the English version in Ukrainian */
+    if (R_SUCCEEDED(romfsInit())) {
+        UaInit(s_gameDisc, "romfs:/ua.bin");
+        romfsExit();
+    }
     s_disc = s_gameDisc;
 
     wasm_rt_init();
