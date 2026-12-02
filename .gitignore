@@ -17,3 +17,6 @@ __pycache__/
 # the port: its build, and a disc image linked in for testing
 port/web/build/
 port/web/disc
+
+# the Switch build's icon (yours: port/nx/README.md)
+port/nx/icon.jpg

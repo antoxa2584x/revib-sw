@@ -105,7 +105,8 @@ source ~/emsdk/emsdk_env.sh
 make -f port/nx/Makefile WABT=~/wabt-1.0.42 -j8
 ```
 
-The NRO is `build/nx/out/vibribbon.nro`. `port/nx/icon.jpg` (256 × 256), if
+The NRO is `build/nx/out/vibribbon.nro`. `port/nx/icon.jpg` (256 × 256, JPEG; not in
+the repository, as it is yours to choose), if
 there is one, becomes its icon.
 
 `host/third_party` holds the single-file libraries it uses: dr_wav, dr_flac,
