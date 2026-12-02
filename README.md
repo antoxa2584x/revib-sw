@@ -1,138 +1,170 @@
-<p align="center"><img src="docs/banner.gif" alt="REVIB: Vib-Ribbon decompiled" width="100%"></p>
+<p align="center"><img src="docs/banner.gif" alt="Vib-Ribbon on the Nintendo Switch" width="100%"></p>
 
-# revib
+<h1 align="center">Vib-Ribbon for Nintendo Switch</h1>
 
-**Vib-Ribbon** (PlayStation, PAL, SCES-02873) decompiled to C++.
+<p align="center">
+  A native Nintendo Switch homebrew port of <b>Vib-Ribbon</b> (PlayStation, 1999),<br>
+  built from the <a href="https://github.com/PawiX25/revib">revib</a> C++ decompilation.
+</p>
 
-All four executables of the game are rebuilt from this source and are
-**byte-identical** to the ones on the disc:
+<p align="center">
+  <a href="https://github.com/antoxa2584x/revib-sw/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/antoxa2584x/revib-sw?style=flat-square"></a>
+  <img alt="Platform" src="https://img.shields.io/badge/platform-Nintendo%20Switch-e60012?style=flat-square">
+  <img alt="Game" src="https://img.shields.io/badge/game-SCES--02873%20(PAL)-555?style=flat-square">
+</p>
 
-| Executable    | What it is                         |
-|---------------|------------------------------------|
-| `SCES_028.73` | the loader                         |
-| `MAIN_T.EXE`  | the title: menus, options, results |
-| `MAIN_K.EXE`  | the kiosk (demo) version           |
-| `MAIN_G.EXE`  | the game itself                    |
+---
 
-The game was written in C++ and compiled with GCC. This source is C++ too:
-real classes with named members, the SGI STL 3.2 the game used, and the
-original split into source files. It is built with egcs 2.91.66 (egcs
-1.1.2), with one change to its C++ compiler where the game's compiler
-behaved like GCC 2.95 (see [bin/README.md](bin/README.md)).
+> [!IMPORTANT]
+> **No game files are included.** This repository and its releases contain
+> only code. You need your own disc image of *Vib-Ribbon*.
 
-## Status
+## Features
 
-- The game's own code is C++, apart from five functions that still come
-  from assembly: `Effect::operator=`, `Gameplay::Update`,
-  `Gameplay::AddEvent`, `Glue::Update` and the static initializer of
-  `NumberVoice.cpp`. Their C++ is next to them (under `NON_MATCHING`), with
-  what still differs written down.
-- Sony's PSY-Q libraries (graphics, sound, CD, ...) stay as assembly.
-- A few unused strings and data blocks (debug text from headers the game
-  never calls, for example) are taken from the original executables as data.
+- **Native port**: the game's own decompiled code, not an emulator.
+- **Sharp lines**: the vector graphics are redrawn at the Switch's
+  resolution, in 16:9 or 4:3.
+- **Your own music**: *Play with music from the SD card* — pick MP3, FLAC,
+  OGG or WAV files from the SD card whenever the game asks for a music CD.
+- **High-quality audio**: the disc's stereo 44.1 kHz music by default.
+- **Saves**: high scores and options are kept (the original never saved).
+- **Ukrainian**: a full translation as a sixth language (УКРАЇНСЬКА),
+  menus, tutorial and Vibri's comments included.
+- **Switch controls**: A confirms, B goes back; the left stick works as the
+  D-pad.
 
-## The debug menus
+## Requirements
 
-The game still has its developers' debug menus, and nothing in it opens
-them. The `debug-menu` branch adds a way in (select on the first
-controller) and describes the menus in its `docs/debug_menus.md`.
+| What                | Details                                                     |
+|---------------------|-------------------------------------------------------------|
+| Console             | Nintendo Switch with custom firmware (Atmosphère) and the Homebrew Menu |
+| Game                | **Vib-Ribbon, PAL (Europe), SCES-02873** — your own dump    |
+| Disc image format   | `.cue` + `.bin` (all tracks: the data track and the audio tracks) |
 
-## In the browser
+> [!NOTE]
+> Only the **European PAL release, SCES-02873**, is supported: the port is
+> built from that version's code and reads its files. The Japanese release
+> (SCPS-10074 / SCPS-45469) will not work. A Redump-style dump
+> (`Vib-Ribbon (Europe) (En,Fr,De,Es,It).cue` with its `(Track N).bin`
+> files) is what it expects; any file names work as long as the `.cue`
+> lists them.
 
-The `port` branch builds this source with Emscripten, with a runtime
-standing in for the PlayStation, and plays it in a web page from your own
-disc image: **https://pawix25.github.io/revib/** (see the branch's
-[port/README.md](https://github.com/PawiX25/revib/blob/port/port/README.md)).
+## Installing on the Switch
 
-## Building
+1. **Download** from the [latest release](https://github.com/antoxa2584x/revib-sw/releases/latest):
+   - `vibribbon.nro` — the game (required);
+   - `Vib-Ribbon [01dfad0fed7a0000].nsp` — an optional HOME-menu forwarder.
+2. **Copy the game** to the SD card:
+   ```
+   SD:/switch/vibribbon/vibribbon.nro
+   ```
+3. **Copy your disc image** into the same folder: the `.cue` file and
+   **all** of its `.bin` files.
+   ```
+   SD:/switch/vibribbon/
+   ├── vibribbon.nro
+   ├── Vib-Ribbon (Europe) (En,Fr,De,Es,It).cue
+   ├── Vib-Ribbon (Europe) (En,Fr,De,Es,It) (Track 01).bin
+   ├── Vib-Ribbon (Europe) (En,Fr,De,Es,It) (Track 02).bin
+   └── ...
+   ```
+4. *(Optional)* **Install the forwarder** `.nsp` with your usual installer
+   (DBI, Tinfoil, Goldleaf, ...). It puts a *Vib-Ribbon* icon on the HOME
+   menu that starts `/switch/vibribbon/vibribbon.nro`, with full memory.
+5. *(Optional)* Put music for *Play with music from the SD card* in
+   `SD:/switch/vibribbon/music/` (or any folder: the picker can browse the
+   whole card).
+6. **Start it** from the forwarder's icon, or from the Homebrew Menu opened
+   through a game (hold **R** while starting a game) — not from the Album,
+   which has too little memory.
 
-You need your own copy of the game: this repository has none of its files.
+## Controls
 
-Requirements: Linux or WSL 2 (tested on Ubuntu 24.04), `make`,
-`binutils-mips-linux-gnu`, Python 3 and `python3-venv`. The compiler is in
-`bin/` (see [bin/README.md](bin/README.md)).
+| Switch      | PlayStation |
+|-------------|-------------|
+| A           | Cross (confirm) |
+| B           | Triangle (back) |
+| X           | Circle      |
+| Y           | Square      |
+| L / R       | L1 / R1     |
+| ZL / ZR     | L2 / R2     |
+| Plus        | Start       |
+| Minus       | Select      |
+| D-pad / left stick | D-pad |
+
+**Music picker** (when the game asks for a music CD): **Y** takes a whole
+folder, **A** adds tracks one by one (in order, from any folders), **Plus**
+puts the disc in, **B** goes up a folder, **Minus** cancels. Up to 99
+tracks.
+
+## Settings
+
+Create `SD:/switch/vibribbon/settings.ini`, one `key=value` per line:
+
+| Key          | `0`                                    | `1`                                     |
+|--------------|----------------------------------------|-----------------------------------------|
+| `picture`    | sharp lines *(default)*                | the console's 512 × 288, enlarged       |
+| `screen`     | 4:3                                    | 16:9 *(default)*                        |
+| `hq_music`   | as the console played it (mono, 22 kHz) | the disc's stereo 44.1 kHz *(default)* |
+| `gaussian`   | linear sound interpolation *(default)* | the sound chip's Gaussian filter        |
+| `cross_on_a` | PlayStation layout (B Cross, A Circle) | A Cross, B Triangle *(default)*         |
+
+Files the game writes in `SD:/switch/vibribbon/`: `record.bin` (scores and
+options), `music_dir.txt` (the picker's last folder), `vib.log` (the log).
+
+## Troubleshooting
+
+| Problem | Fix |
+|---------|-----|
+| *No disc image found* | The `.cue` must be in `/switch/vibribbon/`, next to the `.nro`. |
+| *The disc image needs "…" next to its .cue* | A `.bin` the `.cue` lists is missing or renamed. |
+| Crashes or does not start from the Album | Start it from the forwarder or from a game (hold R). |
+| Something else | Look at `/switch/vibribbon/vib.log` and open an issue with it. |
+
+## Building from source
+
+Linux or WSL 2, with [Emscripten](https://emscripten.org) 6.0.13,
+[wabt](https://github.com/WebAssembly/wabt) 1.0.42 and devkitPro
+(`switch-dev`, `switch-sdl2`):
 
 ```sh
-git clone --recursive https://github.com/PawiX25/revib.git
-cd revib
-python3 -m venv .venv
-. .venv/bin/activate
-pip install -r tools/requirements.txt
-
-# SCES_028.73, MAIN_T.EXE, MAIN_K.EXE and MAIN_G.EXE go into iso/: copy them
-# from your disc, or take them out of an image of its data track with
-python3 tools/mod/psxdisc.py extract "Track 1.bin" iso "*.EXE" SCES_028.73
-
-make extract kiosk-extract game-extract loader-extract
-make
-make kiosk kiosk-check
-make game game-check
-make loader loader-check
+git clone --recursive https://github.com/antoxa2584x/revib-sw.git
+cd revib-sw
+source ~/emsdk/emsdk_env.sh
+make -f port/nx/Makefile WABT=~/wabt-1.0.42 -j8
 ```
 
-`make` builds the title and checks it; each check prints `OK` when the
-SHA-1 of the built executable is the original's (kept in the `.sha` files).
+The result is `build/nx/out/vibribbon.nro`. An optional `port/nx/icon.jpg`
+(256 × 256) becomes its icon; it is not in the repository.
 
-To compare a function of a build with the original, use asm-differ, e.g.
-`python3 tools/asm-differ/diff.py --exe game Draw__10ModelMovie` (see
-`diff_settings.py`).
+How the port works (the executables turned into C with wasm2c, the libnx/SDL2
+host, the Ukrainian patch, a headless Linux runner for testing) is described
+in [port/nx/README.md](port/nx/README.md). The decompilation itself, and
+how to rebuild the original, byte-identical PlayStation executables, is in
+the upstream [revib](https://github.com/PawiX25/revib) repository.
 
-## Modding tools
+## Repository layout
 
-`tools/mod/` has small Python tools for the game's data, written from what
-the decompiled code reads:
-
-- `psxdisc.py`: list and extract the files of a disc image's data track, and
-  write a file of the same size back into the image, recomputing each
-  sector's EDC/ECC as a real disc has them.
-- `pak.py`: the `FILES.PAK` archives (`src/game/PackedFiles.cpp`).
-- `tmd.py`: the line models, `.TMD` (`src/game/TmdLineObj.cpp`), with a PNG
-  preview.
-- `anm.py`: the movies, models' `.ANM` (`ModelMovie`,
-  `src/game/unk_25590.cpp`) and cameras' `.ANC` (`src/game/CameraMovie.cpp`).
-
-```sh
-python3 tools/mod/psxdisc.py list "Track 1.bin"
-python3 tools/mod/psxdisc.py extract "Track 1.bin" out "GAME/*"
-python3 tools/mod/pak.py list out/GAME/02_FILES.PAK
-python3 tools/mod/pak.py get out/GAME/02_FILES.PAK CHARA/PEELOO/MODEL.TMD vibri.tmd
-python3 tools/mod/pak.py get out/GAME/02_FILES.PAK CHARA/PEELOO/N00_SKIP.ANM run.anm
-python3 tools/mod/tmd.py png vibri.tmd parts.png
-python3 tools/mod/anm.py png vibri.tmd run.anm 0 vibri.png
-```
-
-The banner above and the picture below are drawn from your disc by
-`tools/mod/examples/banner.py` and `cast.py`, with the game's own models,
-font, movies and jitter (see each script's docstring). They need Pillow,
-which `tools/requirements.txt` installs.
-
-<p align="center"><img src="docs/cast.gif" alt="Vibri's four forms, and the ten pieces of road" width="100%"></p>
-
-```sh
-python3 tools/mod/examples/banner.py "Track 1.bin" banner.png --gif banner.gif
-python3 tools/mod/examples/cast.py "Track 1.bin" cast.gif
-```
-
-Always work on a copy of your disc image.
-
-## Layout
-
-| Path        | What                                                             |
-|-------------|------------------------------------------------------------------|
-| `src/game/` | the game's source, one file per original source file             |
-| `include/`  | the PSY-Q headers, the SGI STL and the build's own headers       |
-| `config/`   | how the executables are split (splat) and their symbols          |
-| `docs/`     | notes, such as the list of source files (`translation_units.md`) |
-| `bin/`      | the compiler                                                     |
-| `tools/`    | splat, maspsx, asm-differ, decomp-permuter, m2c, mod tools       |
+| Path         | What                                                    |
+|--------------|---------------------------------------------------------|
+| `port/nx/`   | the Switch port: host, build, translation tools, tests  |
+| `port/`      | the runtime standing in for the PlayStation (shared with the web port) |
+| `src/game/`  | the game's decompiled C++ source                        |
+| `include/`   | PSY-Q headers, the SGI STL, the build's own headers     |
+| `tools/`     | decompilation and modding tools                         |
 
 ## Credits
 
-The build setup grew out of the open-ribbon project
-(github.com/open-ribbon/open-ribbon); the code here is a C++ rewrite.
-Tools by their authors: splat, maspsx, asm-differ, decomp-permuter, m2c,
-decompals/old-gcc; the SGI STL 3.2. The pictures in `docs/` are drawn from
-the game's own models, font and movies.
+- **[revib](https://github.com/PawiX25/revib)** by PawiX25 — the C++
+  decompilation and the web port's runtime this port is built on.
+- The open-ribbon project, and the tools splat, maspsx, asm-differ,
+  decomp-permuter, m2c and decompals/old-gcc.
+- dr_wav, dr_flac, dr_mp3, stb_vorbis and stb_truetype for the host.
+- Switch port and Ukrainian translation: Anton Artemov.
 
-Vib-Ribbon © Sony Interactive Entertainment / NanaOn-Sha. This is an
-unofficial project, not affiliated with them.
+## Legal
+
+*Vib-Ribbon* © Sony Interactive Entertainment / NanaOn-Sha. This is an
+unofficial fan project, not affiliated with or endorsed by Sony, NanaOn-Sha
+or Nintendo. It contains no game data: you must own the game and dump it
+yourself. Do not open issues asking for game files.

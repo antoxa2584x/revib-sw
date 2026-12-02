@@ -20,3 +20,32 @@ port/web/disc
 
 # the Switch build's icon (yours: port/nx/README.md)
 port/nx/icon.jpg
+
+# the game is copyrighted: never commit its files, or anything built with them
+*.cue
+*.bin
+!port/nx/romfs/ua.bin
+*.iso
+*.img
+*.chd
+*.pbp
+*.ecm
+*.EXE
+*.PAK
+*.TMD
+*.ANM
+*.ANC
+SCES_*
+# Switch builds, forwarders and console keys
+*.nro
+*.nsp
+*.xci
+*.nca
+*.nacp
+prod.keys
+title.keys
+# what the game writes on the SD card
+record.bin
+settings.ini
+music_dir.txt
+vib.log
