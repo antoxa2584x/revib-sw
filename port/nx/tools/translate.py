@@ -1,21 +1,32 @@
 """
-The Ukrainian translation, in place of the English: for each model of the
-English version that has words in it, the words' lines are taken out and
-Ukrainian ones drawn in their place (uafont.py); the line font gets the
-Cyrillic letters after its own. None of the game's data goes into the result:
-it is a patch (ua.bin) of which lines go and which come, which the Switch's
-host (port/nx/host/ua.cpp) applies to the files of the player's own disc.
+The Ukrainian translation, a language of its own (LANGUAGE_UKRAINIAN), and
+the English version's own-CD words made the SD card's. For each model of the
+English version that has words in it, the words' lines are taken out and new
+ones drawn in their place (uafont.py): the Ukrainian ones go into new files
+tagged 40 (the Ukrainian language's bit, FileSys.cpp) beside the English
+ones; the language menu gets a sixth name, and its movies a place for it; the
+line font gets the Cyrillic letters after its own. None of the game's data
+goes into the result: it is a patch (ua.bin) of which lines go and which
+come, which the Switch's host (port/nx/host/ua.cpp) applies to the files of
+the player's own disc.
 
   translate.py <disc.bin> <ua.bin> [preview dir]
 
 ua.bin, little-endian:
-  "UAP1", u32 number of files
-  a file: str container (a path on the disc), str entry (a file of its archive), u32 objects
-  an object: u16 index (0xFFFF: a new object, added at the end),
+  "UAP2", u32 number of files
+  a file: str container (a path on the disc), str source (a file of its archive, as on the disc),
+          str target (the file made of it: the same, or a new one), u8 kind ('T' a model, 'A' a movie)
+  a model's: u32 objects, then each:
+             u16 index (0xFFFF: a new object, added at the end),
              u16 lines taken out, u16 each (indices of the object's primitives),
              u16 vertices added, i16 x, y, z each,
              u16 lines added, u16 v0, v1 each (indices with the object's own vertices first),
              u8 r, g, b, code, u8 flag of the lines added
+  a movie's: u32 operations, then each: u8 op, then
+             'M' (an object moved in every frame): u8 object, i16 x, y
+             'C' (an object copied as another in every frame): u8 object, u8 copy, i16 x, y
+             'F' (a frame added, a copy of one): u16 frame
+             'U' (an object without its scale in a frame): u16 frame, u8 object
   str: u8 length, the bytes
 """
 import os
@@ -34,9 +45,6 @@ ZY = (3, 2)
 # container, entry, plane, {object: (English, Ukrainian, options)}
 # options: "bubble" (the round letters of titles), "keep": components to keep besides a frame ("left": the leftmost)
 T = [
-    ("TITLE/FILES.PAK", "MENU/LANG/LANG.TMD", XY, {
-        1: ("ENGLISH", "УКРАЇНСЬКА", {}),
-    }),
     ("TITLE/FILES.PAK", "MENU/MODE/02_MODE.TMD", XY, {
         0: ("GAME", "ГРА", {}),
         1: ("HOW TO PLAY", "ЯК ГРАТИ", {}),
@@ -47,7 +55,7 @@ T = [
     ("MAIN_K.EXE", "LOADING/03_LOADING.TMD", ZY, {2: ("LOADING", "ЗАВАНТАЖЕННЯ", {})}),
     ("GAME/02_FILES.PAK", "TITLE/MA/02_MA.TMD", XY, {
         1: ("Play with\nthe vib-ribbon\ndisc", "Грати з диском\nvib-ribbon", {}),
-        2: ("Play with\nmy own choice\nof CD", "Грати\nз власним\nдиском", {}),
+        2: ("Play with\nmy own choice\nof CD", "Музика\nз SD-картки", {}),
         3: ("Options", "Опції", {}),
         4: ("Back", "Назад", {}),
         5: ("game", "гра", {"bubble": 1}),
@@ -68,14 +76,15 @@ T = [
     }),
     ("GAME/02_FILES.PAK", "TITLE/AL/02_AL.TMD", XY, {
         0: ("= Back", "= Назад", {"keep": "left"}),
-        1: ("Insert\na music CD", "Вставте\nмузичний диск", {}),
+        1: ("Insert\na music CD", "Оберіть музику\nна SD-картці", {}),
         2: ("Insert\nvib-ribbon disk", "Вставте\nдиск vib-ribbon", {}),
         4: ("Checking...", "Перевірка...", {}),
     }),
     ("GAME/02_FILES.PAK", "TITLE/CD/02_CD.TMD", XY, {
-        1: ("Change the\nCD", "Змінити\nдиск", {}),
-        2: ("Keep the\ncurrent CD", "Залишити\nцей диск", {}),
+        1: ("Change the\nCD", "Змінити\nмузику", {}),
+        2: ("Keep the\ncurrent CD", "Залишити\nцю музику", {}),
         3: ("Back", "Назад", {}),
+        4: ("CD", "SD", {"bubble": 1}),
     }),
     ("GAME/02_FILES.PAK", "TITLE/END/02_CL_OV.TMD", XY, {
         6: ("bonus", "бонус", {"bubble": 1}),
@@ -104,7 +113,7 @@ T = [
         4: ("Auto", "Авто", {}),
         5: ("High score", "Рекорди", {}),
         6: ("Back", "Назад", {}),
-        7: ("my own\nCD", "мій\nдиск", {"bubble": 1}),
+        7: ("my own\nCD", "моя\nмузика", {"bubble": 1}),
     }),
     ("GAME/02_FILES.PAK", "TITLE/MODE/02_MDV.TMD", XY, {
         1: ("Bronze\n(easy)", "Бронза\n(легко)", {}),
@@ -235,7 +244,7 @@ def patch_object(obj, english, ukrainian, opts, plane):
     area = lambda b: (b[2] - b[0]) * (b[3] - b[1])
     frame = None
     big = max(groups, key=lambda g: area(box(obj, g, plane)))
-    if is_loop(obj, big) and area(box(obj, big, plane)) > 0.5 * area(full) and len(groups) > 1:
+    if not opts.get("bubble") and is_loop(obj, big) and area(box(obj, big, plane)) > 0.5 * area(full) and len(groups) > 1:
         frame = big
     keep = set(frame or [])
     if opts.get("keep") == "left":
@@ -327,9 +336,87 @@ def font_objects(font):
     return out
 
 
+# the English version's words for its own CD, the SD card's now (in place: container, entry, plane, {object: ...})
+EN = [
+    ("GAME/02_FILES.PAK", "TITLE/MA/02_MA.TMD", XY, {
+        2: ("Play with\nmy own choice\nof CD", "Play with music\nfrom the SD card", {}),
+    }),
+    ("GAME/02_FILES.PAK", "TITLE/AL/02_AL.TMD", XY, {
+        1: ("Insert\na music CD", "Choose music\non the SD card", {}),
+    }),
+    ("GAME/02_FILES.PAK", "TITLE/CD/02_CD.TMD", XY, {
+        1: ("Change the\nCD", "Change the\nmusic", {}),
+        2: ("Keep the\ncurrent CD", "Keep the\ncurrent music", {}),
+        4: ("CD", "SD", {"bubble": 1}),
+    }),
+    ("GAME/02_FILES.PAK", "TITLE/MODE/02_MDU.TMD", XY, {
+        7: ("my own\nCD", "my SD\nmusic", {"bubble": 1}),
+    }),
+]
+
+# the language menu: its sixth name, made like ITALIANO (object 4: the second row's are drawn below their origin), and its places
+LANG = ("TITLE/FILES.PAK", "MENU/LANG/LANG.TMD", 4, "ITALIANO", "УКРАЇНСЬКА")
+# the second row of three, like the first: FRANÇAIS, ITALIANO, then УКРАЇНСЬКА
+ROW2_Y = 1340
+COLUMNS = (-1293, 24, 1423)
+LANG_MOVIES = [
+    ("MENU/LANG/SELECT.ANM", [("M", 3, COLUMNS[0], ROW2_Y), ("M", 4, COLUMNS[1], ROW2_Y), ("C", 4, 5, COLUMNS[2], ROW2_Y),
+                              ("F", 4), ("U", 4, 5), ("U", 5, 4)]),
+    ("MENU/LANG/SCALE.ANM", [("M", 3, COLUMNS[0], ROW2_Y), ("M", 4, COLUMNS[1], ROW2_Y), ("C", 4, 5, COLUMNS[2], ROW2_Y)]),
+]
+
+
+def ukrainian_name(entry):
+    """the Ukrainian file of an English one: tagged 40"""
+    d, base = entry.rsplit("/", 1)
+    if base[2:3] == "_" and all(c in "0123456789ABCDEF" for c in base[:2]):
+        base = base[3:]
+    return d + "/40_" + base
+
+
 def s(text):
     b = text.encode("utf-8")
     return struct.pack("<B", len(b)) + b
+
+
+def model_patch(model, objs, plane):
+    """a model's patch and the model patched (for the pictures)"""
+    body = struct.pack("<I", len(objs))
+    for index, (en, ua, opts) in sorted(objs.items()):
+        removed, verts, lines, color, flag = patch_object(model.objects[index], en, ua, opts, plane)
+        body += struct.pack("<HH", index, len(removed)) + b"".join(struct.pack("<H", i) for i in removed)
+        body += struct.pack("<H", len(verts)) + b"".join(struct.pack("<hhh", *v) for v in verts)
+        body += struct.pack("<H", len(lines)) + b"".join(struct.pack("<HH", *l) for l in lines)
+        body += bytes(color) + struct.pack("<B", flag)
+        o = model.objects[index]
+        o.prims = [p for i, p in enumerate(o.prims) if i not in set(removed)]
+        o.verts = o.verts + verts
+        o.prims += [tmd.Prim(tmd.LINE_F2, color, l, flag) for l in lines]
+    return body
+
+
+def new_objects_patch(objects):
+    body = struct.pack("<I", len(objects))
+    for verts, lines, color, flag in objects:
+        body += struct.pack("<HH", 0xFFFF, 0) + struct.pack("<H", len(verts)) + b"".join(struct.pack("<hhh", *v) for v in verts)
+        body += struct.pack("<H", len(lines)) + b"".join(struct.pack("<HH", *l) for l in lines)
+        body += bytes(color) + struct.pack("<B", flag)
+    return body
+
+
+def movie_patch(ops):
+    body = struct.pack("<I", len(ops))
+    for op in ops:
+        body += op[0].encode()
+        if op[0] == "M":
+            body += struct.pack("<Bhh", op[1], op[2], op[3])
+        elif op[0] == "C":
+            body += struct.pack("<BBhh", op[1], op[2], op[3], op[4])
+        elif op[0] == "F":
+            body += struct.pack("<H", op[1])
+        elif op[0] == "U":
+            body += struct.pack("<HB", op[1], op[2])
+    return body
 
 
 def main():
@@ -337,45 +424,47 @@ def main():
     files = {}
     for path, data in vibfs.files(disc):
         files[path] = data
-    out = bytearray(b"UAP1")
-    count = 0
-    body = bytearray()
+    entries = []  # (container, source, target, kind, body)
     previews = []
     for container, entry, plane, objs in T:
-        data = files[container + ":" + entry]
-        model = tmd.Tmd.parse(data)
-        body += s(container) + s(entry) + struct.pack("<I", len(objs))
-        for index, (en, ua, opts) in sorted(objs.items()):
-            removed, verts, lines, color, flag = patch_object(model.objects[index], en, ua, opts, plane)
-            body += struct.pack("<HH", index, len(removed)) + b"".join(struct.pack("<H", i) for i in removed)
-            body += struct.pack("<H", len(verts)) + b"".join(struct.pack("<hhh", *v) for v in verts)
-            body += struct.pack("<H", len(lines)) + b"".join(struct.pack("<HH", *l) for l in lines)
-            body += bytes(color) + struct.pack("<B", flag)
-            # applied here too, for the pictures
-            o = model.objects[index]
-            o.prims = [p for i, p in enumerate(o.prims) if i not in set(removed)]
-            o.verts = o.verts + verts
-            o.prims += [tmd.Prim(tmd.LINE_F2, color, l, flag) for l in lines]
-        count += 1
-        previews.append((container, entry, model, plane))
+        model = tmd.Tmd.parse(files[container + ":" + entry])
+        entries.append((container, entry, ukrainian_name(entry), "T", model_patch(model, objs, plane)))
+        previews.append(("ua", container, entry, model, plane))
+    for container, entry, plane, objs in EN:
+        model = tmd.Tmd.parse(files[container + ":" + entry])
+        entries.append((container, entry, entry, "T", model_patch(model, objs, plane)))
+        previews.append(("en", container, entry, model, plane))
+
+    # the language menu's sixth name: ITALIANO's object redrawn, as a new object
+    container, entry, like, en, ua = LANG
+    model = tmd.Tmd.parse(files[container + ":" + entry])
+    template = model.objects[like]
+    removed, verts, lines, color, flag = patch_object(template, en, ua, {}, XY)
+    base = len(template.verts)
+    new = ([v for v in verts], [(a - base, b - base) for a, b in lines], color, flag)
+    entries.append((container, entry, entry, "T", new_objects_patch([new])))
+    model.objects.append(tmd.Obj(new[0], [], [tmd.Prim(tmd.LINE_F2, color, l, flag) for l in new[1]]))
+    previews.append(("ua", container, entry, model, XY))
+    for movie, ops in LANG_MOVIES:
+        entries.append((container, movie, movie, "A", movie_patch(ops)))
+
     # the font
     font = tmd.Tmd.parse(files[FONT_ENTRY[0] + ":" + FONT_ENTRY[1]])
-    new = font_objects(font)
-    body += s(FONT_ENTRY[0]) + s(FONT_ENTRY[1]) + struct.pack("<I", len(new))
-    for verts, lines, color, flag in new:
-        body += struct.pack("<HH", 0xFFFF, 0) + struct.pack("<H", len(verts)) + b"".join(struct.pack("<hhh", *v) for v in verts)
-        body += struct.pack("<H", len(lines)) + b"".join(struct.pack("<HH", *l) for l in lines)
-        body += bytes(color) + struct.pack("<B", flag)
+    glyphs = font_objects(font)
+    entries.append((FONT_ENTRY[0], FONT_ENTRY[1], FONT_ENTRY[1], "T", new_objects_patch(glyphs)))
+    for verts, lines, color, flag in glyphs:
         font.objects.append(tmd.Obj(verts, [], [tmd.Prim(tmd.LINE_F2, color, l, flag) for l in lines]))
-    count += 1
-    out += struct.pack("<I", count) + body
+
+    out = bytearray(b"UAP2") + struct.pack("<I", len(entries))
+    for container, source, target, kind, body in entries:
+        out += s(container) + s(source) + s(target) + kind.encode() + body
     open(sys.argv[2], "wb").write(out)
-    print("%s: %d files, %d bytes" % (sys.argv[2], count, len(out)))
+    print("%s: %d files, %d bytes" % (sys.argv[2], len(entries), len(out)))
 
     if len(sys.argv) > 3:
         os.makedirs(sys.argv[3], exist_ok=True)
-        for container, entry, model, plane in previews:
-            name = (container.split("/")[0] + "_" + entry).replace("/", "_")
+        for lang, container, entry, model, plane in previews:
+            name = (lang + "_" + container.split("/")[0] + "_" + entry).replace("/", "_")
             tmd.render_sheet(model, os.path.join(sys.argv[3], name + ".png"),
                              cols=6 if len(model.objects) > 20 else 4, cell=300 if len(model.objects) > 20 else 360,
                              axes=plane if plane != XY else None)

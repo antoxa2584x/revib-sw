@@ -116,7 +116,7 @@ static void Swap(Disc* disc)
 static void OnScreen(int screen)
 {
     Log("frame %d: screen %d\n", s_frame, screen);
-    if ((screen == 5 || screen == 8) && s_lid != 1 && !s_music.empty()) {
+    if (screen == 8 && s_lid != 1 && !s_music.empty()) {
         Album album;
         album.name = "music";
         album.dir = s_music;

@@ -43,14 +43,14 @@ static u_char s_objects[148] = {
 
 #ifdef PORT_NX
 /*
- * The Switch's port: Ukrainian in place of English. The letters of CP1251
+ * The Switch's port's Ukrainian (a language of its own). The letters of CP1251
  * (А to я, then Ґ ґ Є є І і Ї ї « ») are the objects the port's patch adds
  * after the font's own 113 (port/nx/tools/translate.py); -1: not one of them.
  */
 static int PortCyrillicObject(u_char c)
 {
     static const u_char s_extra[] = { 0xA5, 0xB4, 0xAA, 0xBA, 0xB2, 0xB3, 0xAF, 0xBF, 0xAB, 0xBB };
-    if (LanguageSelect::GetLanguage() != 1) {
+    if (LanguageSelect::GetLanguage() != LANGUAGE_UKRAINIAN) {
         return -1;
     }
     if (c >= 0xC0) {

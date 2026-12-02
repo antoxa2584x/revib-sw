@@ -27,7 +27,11 @@ const char* LanguageSelect::s_scaleFiles[2] = { "menu/lang/scale.anm", "menu/mod
 static const struct {
     int x, y;
 } s_languagePositions[] = {
+#ifdef PORT_NX /* the port: Ukrainian sixth, the second row of three like the first */
+    { 0, 0 }, { 1, 0 }, { 2, 0 }, { 0, 1 }, { 1, 1 }, { 2, 1 },
+#else
     { 0, 0 }, { 1, 0 }, { 2, 0 }, { 0, 1 }, { 2, 1 },
+#endif
 };
 
 static inline int LanguageColumn(int i)
@@ -43,7 +47,11 @@ static inline int LanguageRow(int i)
 /* the languages, in two rows (the fourth is wider) */
 static const int s_languageCells[] = {
     0, 1, 2,
+#ifdef PORT_NX
+    3, 4, 5,
+#else
     3, 3, 4,
+#endif
 };
 
 static const int s_modeCells[] = { 0, 1, 2 };
@@ -211,7 +219,11 @@ void LanguageSelect::UpdateLanguageMenu()
         PlaySounds();
         s_select[MENU_LANGUAGE]->m_position = Fixed::Int(s_languageCursor.Item());
         if (s_input.confirm) {
+#ifdef PORT_NX
+            s_result = s_languageCursor.Item() == 5 ? RESULT_UKRAINIAN : Result(RESULT_LANGUAGE + s_languageCursor.Item());
+#else
             s_result = Result(RESULT_LANGUAGE + s_languageCursor.Item());
+#endif
         }
         s_select[MENU_LANGUAGE]->Draw();
     }
@@ -326,6 +338,11 @@ LanguageSelect::Result LanguageSelect::GetResult()
 void LanguageSelect::SetLanguageCursor(int language)
 {
     int i = language - 1;
+#ifdef PORT_NX
+    if (i == LANGUAGE_UKRAINIAN) {
+        i = 5;
+    }
+#endif
     s_languageCursor.x = LanguageColumn(i);
     s_languageCursor.y = LanguageRow(i);
 }

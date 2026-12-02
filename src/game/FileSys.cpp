@@ -187,6 +187,9 @@ void FileSys::Init(const char* root)
     s_languageMasks[2] = 1 << 3;
     s_languageMasks[3] = 1 << 4;
     s_languageMasks[4] = 1 << 5;
+#ifdef PORT_NX
+    s_languageMasks[LANGUAGE_UKRAINIAN] = 1 << 6;
+#endif
 }
 
 void FileSys::Quit()
@@ -200,8 +203,49 @@ void FileSys::LoadArchive(const char* name)
     s_archive = LoadFile(name);
 }
 
+#ifdef PORT_NX
+FileData FileSys::LoadFileOf(const char* name, int languages, int wrap)
+{
+    FileData file;
+    int tried = 0;
+    for (;;) {
+        string& path = s_name;
+        int group = NextLanguages(languages, &tried, wrap);
+        if (group == 0) {
+            return file;
+        }
+        LocalizedName(string(name), group, 2, path);
+        PackedFiles* builtin = BuiltinArchive();
+        if (FindInArchive(builtin, string(path), &file)) {
+            return file;
+        }
+        PackedFiles* loaded = (PackedFiles*)s_archive.data;
+        if (loaded != NULL && FindInArchive(loaded, string(path), &file)) {
+            return file;
+        }
+        if (ReadFile(path.c_str(), &file)) {
+            return file;
+        }
+    }
+}
+#endif
+
 FileData FileSys::LoadFile(const char* name)
 {
+#ifdef PORT_NX
+    /*
+     * The port's Ukrainian: its own files (tagged 40, which the port's
+     * patch adds to the English version's archives) and those of every
+     * language but Japanese; for the rest, the English ones.
+     */
+    if (LanguageSelect::GetLanguage() == LANGUAGE_UKRAINIAN) {
+        FileData own = LoadFileOf(name, s_languageMasks[LANGUAGE_UKRAINIAN], 0);
+        if (own.data != NULL) {
+            return own;
+        }
+        return LoadFileOf(name, s_languageMasks[1], !s_failIfMissing);
+    }
+#endif
     FileData file;
     int tried = 0;
     int languages = s_languageMasks[LanguageSelect::GetLanguage()];
@@ -248,7 +292,11 @@ string FileSys::s_path(64, ' ');
 string FileSys::s_name(64, ' ');
 string FileSys::s_root(64, ' ');
 FileData FileSys::s_archive;
+#ifdef PORT_NX
+int FileSys::s_languageMasks[NUM_LANGUAGES];
+#else
 int FileSys::s_languageMasks[6];
+#endif
 
 int FileSys::s_ok;
 int FileSys::s_done;

@@ -246,7 +246,6 @@ static int PlayStationButtons(u64 held)
 
 /* Title::Screen, as the menus report it (Menu.h's port_menu_screen) */
 enum {
-    SCREEN_CD_CHANGE = 5,         /* "open the lid, change the CD": the music goes in */
     SCREEN_ALERT_VIB_CD_IN = 7,   /* "put the vib-ribbon CD in" */
     SCREEN_ALERT_AUDIO_CD_IN = 8, /* "put a music CD in" */
 };
@@ -313,7 +312,8 @@ static void InsertMusic(const std::vector<std::string>& files)
 
 static void OnScreen(int screen)
 {
-    if (screen == SCREEN_CD_CHANGE || screen == SCREEN_ALERT_AUDIO_CD_IN) {
+    /* (its "change the music" screen leads to this one; it is also passed on the way to a course) */
+    if (screen == SCREEN_ALERT_AUDIO_CD_IN) {
         if (s_lid != 1 && !PickerIsOpen()) {
             PickerOpen(MusicStartDir());
         }

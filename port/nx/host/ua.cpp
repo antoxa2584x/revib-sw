@@ -1,12 +1,15 @@
 /*
- * The Ukrainian translation (port/nx/tools/translate.py made its patch,
- * ua.bin): the English version's models with Ukrainian words in place of the
- * English ones, made from the player's own disc as it is read. The files the
- * patch changes (archives, and the executables for the archive linked into
- * them) are rebuilt in memory, and the disc's directory is changed as it is
- * read to send the game to them, past the end of the disc.
+ * The Ukrainian translation, and the English version's words for its own CD
+ * made the SD card's (port/nx/tools/translate.py made the patch, ua.bin):
+ * the English version's models redrawn with Ukrainian words as new files
+ * beside them, the language menu's sixth name, made from the player's own
+ * disc as it is read. The files the patch changes (archives, and the
+ * executables for the archive linked into them) are rebuilt in memory, and
+ * the disc's directory is changed as it is read to send the game to them,
+ * past the end of the disc.
  */
 #include <string.h>
+#include <strings.h>
 #include <algorithm>
 #include <map>
 
@@ -58,11 +61,19 @@ struct ObjectPatch {
     uint8_t flag;
 };
 
-struct FilePatch {
-    std::string container, entry;
-    std::vector<ObjectPatch> objects;
+/* an operation on a movie (ModelMovie.h's .anm files) */
+struct MovieOp {
+    char op;     /* 'M' move, 'C' copy, 'F' a frame added, 'U' a scale taken off */
+    int object, copy, frame;
+    int16_t x, y;
 };
 
+struct FilePatch {
+    std::string container, source, target;
+    char kind; /* 'T' a model, 'A' a movie */
+    std::vector<ObjectPatch> objects;
+    std::vector<MovieOp> ops;
+};
 struct Reader {
     const uint8_t* p;
     const uint8_t* end;
@@ -105,7 +116,7 @@ struct Reader {
 
 bool ParsePatch(const std::vector<uint8_t>& data, std::vector<FilePatch>& files)
 {
-    if (data.size() < 8 || memcmp(data.data(), "UAP1", 4) != 0) {
+    if (data.size() < 8 || memcmp(data.data(), "UAP2", 4) != 0) {
         return false;
     }
     Reader r { data.data() + 4, data.data() + data.size() };
@@ -113,35 +124,186 @@ bool ParsePatch(const std::vector<uint8_t>& data, std::vector<FilePatch>& files)
     for (uint32_t f = 0; f < count && r.ok; f++) {
         FilePatch file;
         file.container = r.Str();
-        file.entry = r.Str();
-        uint32_t objects = r.U32();
-        for (uint32_t o = 0; o < objects && r.ok; o++) {
-            ObjectPatch op;
-            uint16_t index = r.U16();
-            op.index = index == 0xFFFF ? -1 : index;
-            for (int n = r.U16(); n > 0 && r.ok; n--) {
-                op.removed.push_back(r.U16());
-            }
-            for (int n = r.U16(); n > 0 && r.ok; n--) {
-                for (int k = 0; k < 3; k++) {
-                    op.vertices.push_back((int16_t)r.U16());
+        file.source = r.Str();
+        file.target = r.Str();
+        file.kind = (char)r.U8();
+        uint32_t n = r.U32();
+        if (file.kind == 'A') {
+            for (uint32_t i = 0; i < n && r.ok; i++) {
+                MovieOp op = {};
+                op.op = (char)r.U8();
+                switch (op.op) {
+                case 'M':
+                    op.object = r.U8();
+                    op.x = (int16_t)r.U16();
+                    op.y = (int16_t)r.U16();
+                    break;
+                case 'C':
+                    op.object = r.U8();
+                    op.copy = r.U8();
+                    op.x = (int16_t)r.U16();
+                    op.y = (int16_t)r.U16();
+                    break;
+                case 'F':
+                    op.frame = r.U16();
+                    break;
+                case 'U':
+                    op.frame = r.U16();
+                    op.object = r.U8();
+                    break;
+                default:
+                    return false;
                 }
+                file.ops.push_back(op);
             }
-            for (int n = r.U16(); n > 0 && r.ok; n--) {
-                op.lines.push_back(r.U16());
-                op.lines.push_back(r.U16());
+        } else {
+            for (uint32_t o = 0; o < n && r.ok; o++) {
+                ObjectPatch op;
+                uint16_t index = r.U16();
+                op.index = index == 0xFFFF ? -1 : index;
+                for (int k = r.U16(); k > 0 && r.ok; k--) {
+                    op.removed.push_back(r.U16());
+                }
+                for (int k = r.U16(); k > 0 && r.ok; k--) {
+                    for (int c = 0; c < 3; c++) {
+                        op.vertices.push_back((int16_t)r.U16());
+                    }
+                }
+                for (int k = r.U16(); k > 0 && r.ok; k--) {
+                    op.lines.push_back(r.U16());
+                    op.lines.push_back(r.U16());
+                }
+                for (int c = 0; c < 4; c++) {
+                    op.color[c] = r.U8();
+                }
+                op.flag = r.U8();
+                file.objects.push_back(op);
             }
-            for (int k = 0; k < 4; k++) {
-                op.color[k] = r.U8();
-            }
-            op.flag = r.U8();
-            file.objects.push_back(op);
         }
         files.push_back(file);
     }
     return r.ok;
 }
 
+/* --- movies (src/game/unk_25590.cpp): frames of objects moved --- */
+
+struct MovieEntry {
+    int object, flags;
+    std::vector<int16_t> values; /* rotation, scale, translation, as the flags say */
+};
+
+bool PatchMovie(std::vector<uint8_t>& data, const FilePatch& patch)
+{
+    size_t n = data.size() / 2;
+    std::vector<int16_t> s(n);
+    memcpy(s.data(), data.data(), n * 2);
+    if (n < 2) {
+        return false;
+    }
+    bool header = s[0] == -0x8000;
+    int rate = header ? s[1] : 60;
+    size_t first = header ? 3 : 1;
+    int count = header ? s[2] : s[0];
+    if (first + count + 1 > n) {
+        return false;
+    }
+    std::vector<std::vector<MovieEntry>> frames(count);
+    for (int f = 0; f < count; f++) {
+        size_t at = (uint16_t)s[first + f], end = (uint16_t)s[first + f + 1];
+        if (end > n || at > end) {
+            return false;
+        }
+        while (at < end) {
+            MovieEntry e;
+            uint16_t w = (uint16_t)s[at++];
+            e.object = w & 0xFF;
+            e.flags = w >> 8;
+            int values = 3 * (((e.flags & 1) != 0) + ((e.flags & 2) != 0) + ((e.flags & 4) != 0));
+            if (at + values > end) {
+                return false;
+            }
+            e.values.assign(s.begin() + at, s.begin() + at + values);
+            at += values;
+            frames[f].push_back(e);
+        }
+    }
+    /* where the translation is, in an entry's values */
+    auto move = [](MovieEntry& e) -> int16_t* {
+        if (!(e.flags & 4)) {
+            return nullptr;
+        }
+        return &e.values[3 * (((e.flags & 1) != 0) + ((e.flags & 2) != 0))];
+    };
+    for (const MovieOp& op : patch.ops) {
+        switch (op.op) {
+        case 'M':
+            for (auto& frame : frames) {
+                for (MovieEntry& e : frame) {
+                    if (e.object == op.object && move(e)) {
+                        move(e)[0] = op.x;
+                        move(e)[1] = op.y;
+                    }
+                }
+            }
+            break;
+        case 'C':
+            for (auto& frame : frames) {
+                std::vector<MovieEntry> copies;
+                for (MovieEntry& e : frame) {
+                    if (e.object == op.object) {
+                        MovieEntry c = e;
+                        c.object = op.copy;
+                        if (move(c)) {
+                            move(c)[0] = op.x;
+                            move(c)[1] = op.y;
+                        }
+                        copies.push_back(c);
+                    }
+                }
+                frame.insert(frame.end(), copies.begin(), copies.end());
+            }
+            break;
+        case 'F':
+            if (op.frame >= (int)frames.size()) {
+                return false;
+            }
+            frames.push_back(frames[op.frame]);
+            break;
+        case 'U':
+            if (op.frame >= (int)frames.size()) {
+                return false;
+            }
+            for (MovieEntry& e : frames[op.frame]) {
+                if (e.object == op.object && (e.flags & 2)) {
+                    size_t at = 3 * ((e.flags & 1) != 0);
+                    e.values.erase(e.values.begin() + at, e.values.begin() + at + 3);
+                    e.flags &= ~2;
+                }
+            }
+            break;
+        }
+    }
+    /* written again: the header, the frames' offsets (in shorts, from the start), the frames */
+    std::vector<int16_t> out;
+    if (header) {
+        out = { (int16_t)-0x8000, (int16_t)rate, (int16_t)frames.size() };
+    } else {
+        out = { (int16_t)frames.size() };
+    }
+    size_t table = out.size();
+    out.resize(table + frames.size() + 1);
+    for (size_t f = 0; f < frames.size(); f++) {
+        out[table + f] = (int16_t)out.size();
+        for (const MovieEntry& e : frames[f]) {
+            out.push_back((int16_t)(e.object | e.flags << 8));
+            out.insert(out.end(), e.values.begin(), e.values.end());
+        }
+    }
+    out[table + frames.size()] = (int16_t)out.size();
+    data.resize(out.size() * 2);
+    memcpy(data.data(), out.data(), data.size());
+    return true;
+}
 /* --- TMD models (src/game/TmdLineObj.cpp) --- */
 
 struct TmdObject {
@@ -488,17 +650,40 @@ bool UaInit(Disc* disc, const std::string& patchPath)
             ok = false;
             continue;
         }
+        /* each file made from the disc's own (a source patched twice, in place and as a new file, starts from it both times) */
+        std::map<std::string, std::vector<uint8_t>> originals;
+        for (const ArchiveEntry& e : entries) {
+            originals[e.name] = e.data;
+        }
         int patched = 0;
         for (const FilePatch* p : list) {
+            auto source = originals.find(p->source);
+            if (source == originals.end()) {
+                Log("ua: %s:%s is not there\n", container.c_str(), p->source.c_str());
+                continue;
+            }
+            std::vector<uint8_t> data = source->second;
+            if (!(p->kind == 'A' ? PatchMovie(data, *p) : PatchTmd(data, *p))) {
+                Log("ua: %s:%s does not match the patch\n", container.c_str(), p->source.c_str());
+                continue;
+            }
+            ArchiveEntry* target = nullptr;
             for (ArchiveEntry& e : entries) {
-                if (e.name == p->entry) {
-                    if (PatchTmd(e.data, *p)) {
-                        patched++;
-                    } else {
-                        Log("ua: %s:%s does not match the patch\n", container.c_str(), p->entry.c_str());
-                    }
+                if (e.name == p->target) {
+                    target = &e;
                 }
             }
+            if (target == nullptr) {
+                /* a new file, where the archive's search (PackedFiles.cpp: by name, case aside) finds it */
+                size_t at = 0;
+                while (at < entries.size() && strcasecmp(entries[at].name.c_str(), p->target.c_str()) < 0) {
+                    at++;
+                }
+                entries.insert(entries.begin() + at, { p->target, data });
+            } else {
+                target->data = data;
+            }
+            patched++;
         }
         std::vector<uint8_t> archive = BuildArchive(entries);
         file.resize(offset);

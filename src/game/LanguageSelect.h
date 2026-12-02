@@ -8,7 +8,13 @@
  * menu (German, English, Spanish, French, Italian), then Japanese, which the
  * European version does not offer.
  */
+#ifdef PORT_NX
+/* the Switch's port: Ukrainian too, a seventh, in the language menu after Italian */
+#define LANGUAGE_UKRAINIAN 6
+#define NUM_LANGUAGES 7
+#else
 #define NUM_LANGUAGES 6
+#endif
 #define LANGUAGE_JAPANESE 5
 
 /* The language and the button layout: part of GameParams, which the loader keeps for the executables it runs. */
@@ -52,7 +58,10 @@ public:
         RESULT_PLAY = 6,    /* the mode menu's items: the game, */
         RESULT_KIOSK,       /* the kiosk executable, */
         RESULT_BACK,        /* back to the language menu */
-        RESULT_STARTED      /* the mode menu has gone: the game or the kiosk can start */
+        RESULT_STARTED,     /* the mode menu has gone: the game or the kiosk can start */
+#ifdef PORT_NX
+        RESULT_UKRAINIAN,   /* the language menu's sixth item (the port's) */
+#endif
     };
 
     static void Init(MenuChoices* choices);

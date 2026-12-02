@@ -754,15 +754,14 @@ int TitleDraw::DrawClear(int jitter)
     /* the courses' names, in each language */
     static const char* courseNames[NUM_LANGUAGES][5] = {
         { "Bronze", "Silber", "Gold", "Einzelner Track", "Alle Tracks" },
-#ifdef PORT_NX /* the Switch's port: Ukrainian in place of English (CP1251, Font.cpp) */
-        { "\xE1\xF0\xEE\xED\xE7\xE0", "\xF1\xF0\xB3\xE1\xEB\xEE", "\xE7\xEE\xEB\xEE\xF2\xEE", "\xCE\xE4\xE8\xED \xF2\xF0\xE5\xEA", "\xD3\xF1\xB3 \xF2\xF0\xE5\xEA\xE8" },
-#else
         { "bronze", "silver", "gold", "Single track", "All tracks" },
-#endif
         { "bronce", "plata", "oro", "Una canci~bn", "Todas las canciones" },
         { "Bronze", "Argent", "Or", "Sur un morceau", "Sur tous les morceaux" },
         { "bronzo", "argento", "oro", "Canzone singola", "Tutte le canzoni" },
         { "\xB3\xD2\xBA\xB0\xBD", "\xC0\xB9\xBA\xB0\xBD", "\xCF\xC2\xBA\xB0\xBD", "\xBC\xDD\xB8\xDE\xD9\xC4\xD7\xAF\xB8", "\xB5\xB0\xD9\xC4\xD7\xAF\xB8" },
+#ifdef PORT_NX /* the Switch's port: Ukrainian (LANGUAGE_UKRAINIAN), in CP1251 (Font.cpp) */
+        { "\xE1\xF0\xEE\xED\xE7\xE0", "\xF1\xF0\xB3\xE1\xEB\xEE", "\xE7\xEE\xEB\xEE\xF2\xEE", "\xCE\xE4\xE8\xED \xF2\xF0\xE5\xEA", "\xD3\xF1\xB3 \xF2\xF0\xE5\xEA\xE8" },
+#endif
     };
     /* the music played under the score said, by how long the line is (VoiceLine::tempo) */
     static const int scoreSounds[][8] = {
@@ -792,55 +791,51 @@ int TitleDraw::DrawClear(int jitter)
     /* the bonus, and the score, in each language */
     static const char* bonusTexts[NUM_LANGUAGES][3] = {
         { "Extra Bonus!", "Ja! Gut gemacht!", "Das gibt %d Punkte" },
-#ifdef PORT_NX
-        { "\xC5\xEA\xF1\xF2\xF0\xE0 \xE1\xEE\xED\xF3\xF1!", "\xD2\xE0\xEA! \xD7\xF3\xE4\xEE\xE2\xEE!", "\xD6\xE5 %d \xEE\xF7\xEE\xEA" },
-#else
         { "Extra bonus!", "Yes! Well done!", "That's %d points" },
-#endif
         { "~mExtra bonus!", "~mS~T! ~mBien hecho!", "Eso son %d puntos" },
         { "Extra bonus!", "Oui! Bien jou~M!", "~Ia fait %d points" },
         { "Bonus extra!", "Si! Ben fatto!", "Questo vale %d punti" },
         { "\xCE\xDE\xB0\xC5\xBD\xA4\xCC\xDF\xD7\xBD!", "\xD4\xAF\xC0\xC8!", "%d \xC3\xDD \xC0\xDE\xD6" },
+#ifdef PORT_NX /* the Switch's port: Ukrainian (LANGUAGE_UKRAINIAN), in CP1251 (Font.cpp) */
+        { "\xC5\xEA\xF1\xF2\xF0\xE0 \xE1\xEE\xED\xF3\xF1!", "\xD2\xE0\xEA! \xD7\xF3\xE4\xEE\xE2\xEE!", "\xD6\xE5 %d \xEE\xF7\xEE\xEA" },
+#endif
     };
     /* Vibri's comments when the score does not pass */
     static const char* comments[NUM_LANGUAGES][4] = {
         { "L~G~Ht zu w~jnschen ~jbrig!", "Ziemlich gut, oder?", "Vibri ist gl~jcklich.", "Yeah! Yeah! Yeah!" },
-#ifdef PORT_NX
-        { "\xD2\xE0\xEA \xF2\xF0\xE8\xEC\xE0\xF2\xE8!", "\xCD\xE5\xEF\xEE\xE3\xE0\xED\xEE, \xE5\xE3\xE5 \xE6?", "\xC2\xB3\xE1\xF0\xB3 \xF9\xE0\xF1\xEB\xE8\xE2\xE8\xE9.", "\xD2\xE0\xEA! \xD2\xE0\xEA! \xD2\xE0\xEA!" },
-#else
         { "Way to go!", "Pretty good, huh?", "Vibri's happy.", "Yeah! Yeah! Yeah!" },
-#endif
         { "~mV~Ta libre!", "No est~F mal, ~neh?", "Vibri est~F contento.", "~mS~T! ~nS~T! ~mS~T!" },
         { "C'est le rythme ~D suivre!", "Super, hein?", "Vibri est ravi.", "Ouais! Ouais! Ouais!" },
         { "Pronti? Via!", "Molto bene, eh?", "Vibri ~N contento.", "Si! Si! Si!" },
         { "\xBD\xAF\xBA\xDE\xB2!", "\xC4\xDE\xB3\xC0\xDE\xA4\xB4\xAF\xCD\xDD!", "\xCB\xDE\xCC\xDE\xD8\xA4\xB3\xB7\xB3\xB7", "\xD4\xAF\xC0\xA4\xD4\xAF\xC0\xA4\xD4\xAF\xC0" },
+#ifdef PORT_NX /* the Switch's port: Ukrainian (LANGUAGE_UKRAINIAN), in CP1251 (Font.cpp) */
+        { "\xD2\xE0\xEA \xF2\xF0\xE8\xEC\xE0\xF2\xE8!", "\xCD\xE5\xEF\xEE\xE3\xE0\xED\xEE, \xE5\xE3\xE5 \xE6?", "\xC2\xB3\xE1\xF0\xB3 \xF9\xE0\xF1\xEB\xE8\xE2\xE8\xE9.", "\xD2\xE0\xEA! \xD2\xE0\xEA! \xD2\xE0\xEA!" },
+#endif
     };
     /* the texts of the steps of the medal sequence */
     static const char* stepTexts[NUM_LANGUAGES][10] = {
         { "Gut gemacht. Weiter geht's!", "Gro~Hartig! Gl~jckwunsch.", "Gut gemacht. Weiter geht's!", "Gro~Hartig! Gl~jckwunsch.", "Die %s-Parcourse Bestleistung \nist", "%d Punkte", "%d Punkte", "Oh ja, es ist ein Rekord.", "Gro~Hartig! Gl~jckwunsch.", "Jippiiee!" },
-#ifdef PORT_NX
-        { "\xD7\xF3\xE4\xEE\xE2\xEE. \xD2\xE0\xEA \xF2\xF0\xE8\xEC\xE0\xF2\xE8!", "\xCA\xEB\xE0\xF1! \xC2\xB3\xF2\xE0\xFE.", "\xD7\xF3\xE4\xEE\xE2\xEE. \xD2\xE0\xEA \xF2\xF0\xE8\xEC\xE0\xF2\xE8!", "\xCA\xEB\xE0\xF1! \xC2\xB3\xF2\xE0\xFE.", "\xCD\xE0 \xF2\xF0\xE0\xF1\xB3 %s \xF2\xE8 \xEC\xE0\xBA\xF8", "%d \xEE\xF7\xEE\xEA", "%d \xEE\xF7\xEE\xEA", "\xB2 \xF2\xE0\xEA! \xD6\xE5 \xF0\xE5\xEA\xEE\xF0\xE4.", "\xCA\xEB\xE0\xF1! \xC2\xB3\xF2\xE0\xFE.", "\xD3\xF0\xE0-\xE0!" },
-#else
         { "Well done. Way to go!", "Nice one! Congratulations.", "Well done. Way to go!", "Nice one! Congratulations.", "The %s course score is", "%d points", "%d points", "And yes! It's a high score.", "Nice one! Congratulations.", "Yippee!" },
-#endif
         { "Bien hecho. ~mV~Ta libre!", "~mNo est~F mal! Enhorabuena.", "Bien hecho. ~mV~Ta libre!", "~mNo est~F mal! Enhorabuena.", "La puntuaci~bn del \ncircuito %s es", "%d puntos", "%d puntos", "~mS~T! Es una puntuacti~bn alta.", "~mNo est~F mal! Enhorabuena.", "~mYupiiii!" },
         { "Bien jou~M! C'est le bon rythme!", "H~M h~M super! F~Mlicitations!", "Bien jou~M! C'est le rythme ~D suivre!", "Bravo!! F~Mlicitations.", "Pour %s, le score est", "de %d points", "de %d points", "H~M! C'est un des meilleurs scores!", "Epatant! F~Mlicitations.", "Youpi!" },
         { "Ben fatto. Pronti? Via!", "Bella questa! Complimenti.", "Ben fatto. Pronti? Via!", "Bella questa! Complimenti.", "Il punteggio di rotta %s ~N", "%d punti", "%d punti", "E si! ~K un punteggio elevato.", "Bella questa! Complimenti.", "Yippee!" },
         { "\xD4\xAF\xC0\xC8\xA4\xD4\xAF\xC0\xC8", "\xD6\xB6\xAF\xC0\xC8\xA4\xB5\xD2\xC3\xDE\xC4\xB3", "\xD4\xAF\xC0\xC8\xA4\xD4\xAF\xC0\xC8", "\xD6\xB6\xAF\xC0\xC8\xA4\xB5\xD2\xC3\xDE\xC4\xB3", "%s \xC9\xC4\xB8\xC3\xDD\xCA", "%d \xC3\xDD\xC0\xDE\xAF\xC0\xD6", "%d \xC3\xDD\xC0\xDE\xAF\xC0\xD6", "\xBC\xB6\xD3\xCA\xB2\xBD\xBA\xB1!", "\xD6\xB6\xAF\xC0\xC8\xA4\xB5\xD2\xC3\xDE\xC4\xB3", "\xB2\xB4\xB2!" },
+#ifdef PORT_NX /* the Switch's port: Ukrainian (LANGUAGE_UKRAINIAN), in CP1251 (Font.cpp) */
+        { "\xD7\xF3\xE4\xEE\xE2\xEE. \xD2\xE0\xEA \xF2\xF0\xE8\xEC\xE0\xF2\xE8!", "\xCA\xEB\xE0\xF1! \xC2\xB3\xF2\xE0\xFE.", "\xD7\xF3\xE4\xEE\xE2\xEE. \xD2\xE0\xEA \xF2\xF0\xE8\xEC\xE0\xF2\xE8!", "\xCA\xEB\xE0\xF1! \xC2\xB3\xF2\xE0\xFE.", "\xCD\xE0 \xF2\xF0\xE0\xF1\xB3 %s \xF2\xE8 \xEC\xE0\xBA\xF8", "%d \xEE\xF7\xEE\xEA", "%d \xEE\xF7\xEE\xEA", "\xB2 \xF2\xE0\xEA! \xD6\xE5 \xF0\xE5\xEA\xEE\xF0\xE4.", "\xCA\xEB\xE0\xF1! \xC2\xB3\xF2\xE0\xFE.", "\xD3\xF0\xE0-\xE0!" },
+#endif
     };
     static const int speedMovies[] = { 35, 36, 37, 38 };
     /* the time taken to reach the target speed (Japanese: shown differently) */
     static const char* speedTexts[NUM_LANGUAGES][3] = {
         { "%d Sekunden ben~ctigt, um angepeiltes", "\nZiel zu erreichen.", NULL },
-#ifdef PORT_NX
-        { "\xC7\xE0 %d \xF1\xE5\xEA\xF3\xED\xE4 \xF2\xE8 \xE4\xEE\xF1\xFF\xE3", "\n\xF6\xB3\xEB\xFC\xEE\xE2\xEE\xBF \xF8\xE2\xE8\xE4\xEA\xEE\xF1\xF2\xB3.", NULL },
-#else
         { "It took %d seconds to reach", "\nthe target speed.", NULL },
-#endif
         { "Te llevo %d segundos para alcanzar tu", "\nvelocidad objectivo.", NULL },
         { "Vitesse cible atteinte en %d secondes.", "\n", NULL },
         { "Ci sono volute %d secondi per arrivare", "\ndalla tua velocit~D ideale.", NULL },
         { "\xD3\xB8\xCB\xAE\xB3\xBD\xCB\xDF\xB0\xC4\xDE\xCF\xC3\xDE", "%d \xCB\xDE\xAE\xB3", "\xC0\xDE\xAF\xC0\xD6" },
+#ifdef PORT_NX /* the Switch's port: Ukrainian (LANGUAGE_UKRAINIAN), in CP1251 (Font.cpp) */
+        { "\xC7\xE0 %d \xF1\xE5\xEA\xF3\xED\xE4 \xF2\xE8 \xE4\xEE\xF1\xFF\xE3", "\n\xF6\xB3\xEB\xFC\xEE\xE2\xEE\xBF \xF8\xE2\xE8\xE4\xEA\xEE\xF1\xF2\xB3.", NULL },
+#endif
     };
     /* the scores of each course that pass, and that win silver and gold */
     static const int medalScores[][3] = {
@@ -1139,29 +1134,27 @@ int TitleDraw::DrawAgain(int jitter)
     /* what Vibri says when a course is lost, in each language: the comments, and the third one's punch line */
     static const char* failComments[NUM_LANGUAGES][5] = {
         { "Waah! Waah!", "Wir brauchen mehr ~fbung!", "Vibri kann nicht mehr...", "Grrrrrrrggh!!", "nur ein Witz!" },
-#ifdef PORT_NX
-        { "\xD3\xE0-\xE0! \xD3\xE0-\xE0!", "\xD2\xF0\xE5\xE1\xE0 \xE1\xB3\xEB\xFC\xF8\xE5 \xF2\xF0\xE5\xED\xF3\xE2\xE0\xF2\xE8\xF1\xFF!", "\xC2\xB3\xE1\xF0\xB3 \xE1\xB3\xEB\xFC\xF8\xE5 \xED\xE5 \xEC\xEE\xE6\xE5...", "\xC3\xF0\xF0\xF0\xF0\xF0\xF0\xF0!!", "\xE6\xE0\xF0\xF2\xF3\xFE!" },
-#else
         { "Waah! Waah!", "We need more practice!", "Vibri can't go on...", "Grrrrrrrggh!!", "only joking!" },
-#endif
         { "~mBuaah! ~mBuaah!", "~mNecesitamos practicar!", "Vibri ya no puede m~Fs...", "~m~mGrrrrrrrggh!!", "~mes una broma!" },
         { "Ouin! Ouin!", "Un peu plus d'entra~Rnement?", "Vibri n'en peut plus...", "Grrrrh!", "Poisson d'Avril!!!" },
         { "Waah! Waah!", "Ci servano un p~a pi~g di pratica!", "Vibri non pu~a proseguire...", "Grrrrrrrggh!!", "sto scherzando!" },
         { "\xCB\xDE\xB4\xB0\xDD\xA4\xB4\xB0\xDD\xA4\xB4\xB0\xDD", "\xB7\xC0\xB4\xC5\xB5\xBB\xC5\xB7\xAC", "\xCB\xDE\xCC\xDE\xD8\xA4\xD3\xB3\xC0\xDE\xD2", "\xD1\xB7\xB0!", "\xC5\xDD\xC1\xAC\xAF\xC3" },
+#ifdef PORT_NX /* the Switch's port: Ukrainian (LANGUAGE_UKRAINIAN), in CP1251 (Font.cpp) */
+        { "\xD3\xE0-\xE0! \xD3\xE0-\xE0!", "\xD2\xF0\xE5\xE1\xE0 \xE1\xB3\xEB\xFC\xF8\xE5 \xF2\xF0\xE5\xED\xF3\xE2\xE0\xF2\xE8\xF1\xFF!", "\xC2\xB3\xE1\xF0\xB3 \xE1\xB3\xEB\xFC\xF8\xE5 \xED\xE5 \xEC\xEE\xE6\xE5...", "\xC3\xF0\xF0\xF0\xF0\xF0\xF0\xF0!!", "\xE6\xE0\xF0\xF2\xF3\xFE!" },
+#endif
     };
     static const int models[] = { MODEL_CLEAR_OVER, MODEL_VIBRI };
     /* "game over" and "time up" (a speed course), in each language */
     static const char* endTexts[NUM_LANGUAGES][2] = {
         { "Spiel zu Ende", "Zeit zu Ende" },
-#ifdef PORT_NX
-        { "\xCA\xB3\xED\xE5\xF6\xFC \xE3\xF0\xE8", "\xF7\xE0\xF1 \xE2\xE8\xE9\xF8\xEE\xE2" },
-#else
         { "Game Over", "time up" },
-#endif
         { "Fin del juego", "se acab~b el tiempo" },
         { "Fin du jeu", "temps ~Mcoul~M." },
         { "Fine", "tempo esaurito" },
         { "\xB9\xDE\xB0\xD1\xB5\xB0\xCA\xDE\xB0", "\xBC\xDE\xB6\xDD\xB7\xDE\xDA" },
+#ifdef PORT_NX /* the Switch's port: Ukrainian (LANGUAGE_UKRAINIAN), in CP1251 (Font.cpp) */
+        { "\xCA\xB3\xED\xE5\xF6\xFC \xE3\xF0\xE8", "\xF7\xE0\xF1 \xE2\xE8\xE9\xF8\xEE\xE2" },
+#endif
     };
     int language = LanguageSelect::GetLanguage();
 

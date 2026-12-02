@@ -54,12 +54,20 @@ private:
     static int FindInArchive(PackedFiles* archive, string name, FileData* file);
     static void LocalizedName(string name, int languages, int digits, string& result);
     static int NextLanguages(int languages, int* tried, int wrap);
+#ifdef PORT_NX
+    /* LoadFile() for the files of `languages`, `wrap`: as long as it takes */
+    static FileData LoadFileOf(const char* name, int languages, int wrap);
+#endif
 
     static string s_path;
     static string s_name;
     static string s_root;
     static FileData s_archive;
+#ifdef PORT_NX
+    static int s_languageMasks[7]; /* by language number (LanguageSelect.h's NUM_LANGUAGES) */
+#else
     static int s_languageMasks[6]; /* by language number */
+#endif
 
     /* The compiler lays these out in reverse order of declaration (.sdata). */
     static int s_ok;

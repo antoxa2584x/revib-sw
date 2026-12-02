@@ -11,7 +11,7 @@ You need your own copy of the game: none of its files are here.
 1. Copy `vibribbon.nro` to `/switch/vibribbon/` on the SD card.
 2. Put the disc image of *Vib-Ribbon* (PAL, SCES-02873) next to it: its
    `.cue` file and all of its `.bin` files.
-3. For *Play with my own choice of CD* (*Грати з власним диском*): when the
+3. For *Play with music from the SD card* (*Музика з SD-картки*): when the
    game asks for a music CD, a picker shows the SD card's folders over it.
    Choose a whole folder (Y), or tracks one by one (A, in the order wanted,
    from any folders), then put the disc in (Plus); B goes up a folder,
@@ -42,22 +42,30 @@ The game never saved anything; its high scores and options are kept in
 
 ## Українська
 
-The port is in Ukrainian in place of English: on the game's language screen,
-УКРАЇНСЬКА stands where ENGLISH was. Every word the game draws is
-translated: the menus, the messages, the results and Vibri's comments, the
-"How to play" tutorial (which names the Switch's buttons: A for Cross).
+Ukrainian is a language of its own: the game's language screen has a
+sixth name, УКРАЇНСЬКА, after ITALIANO (the second row is FRANÇAIS,
+ITALIANO, УКРАЇНСЬКА). Every word the game draws is translated: the menus,
+the messages, the results and Vibri's comments, the "How to play" tutorial
+(which names the Switch's buttons: A for Cross). The other languages are as
+on the disc, but for English's words about its own CD, which speak of the SD
+card now ("Play with music from the SD card", "Choose music on the SD card").
 
 None of the game's data is in the NRO. The game draws its words as lines,
-in models of the English version; `tools/translate.py` takes the words'
-lines out of them and draws Ukrainian ones in the game's manner
-(`tools/uafont.py`: tall, narrow letters of straight strokes, and the round
-letters of its titles), and writes what to take out and what to add as a
-patch, `romfs/ua.bin`. On the Switch, `host/ua.cpp` applies it to the files
-of the player's disc as they are read (the archives, and the one linked into
-each executable), and sends the game to them. The texts drawn with the line
-font (results, comments) are Ukrainian in `src/game/TitleDraw.cpp`
-(`PORT_NX`, CP1251), with the font's Cyrillic letters added by the patch
-(`src/game/Font.cpp`).
+in models; `tools/translate.py` takes the words' lines out of the English
+version's models and draws new ones in the game's manner (`tools/uafont.py`:
+tall, narrow letters of straight strokes, and the round letters of its
+titles). The Ukrainian models become new files tagged 40 (the Ukrainian
+language's bit) beside the English ones; the language menu gets its sixth
+name, and its movies (where the names are) a place for it. All of that is
+written as a patch, `romfs/ua.bin`: what to take out and what to add. On the
+Switch, `host/ua.cpp` applies it to the files of the player's disc as they
+are read (the archives, and the one linked into each executable), and sends
+the game to them. In the game's code (`PORT_NX`): Ukrainian is
+`LANGUAGE_UKRAINIAN` (`LanguageSelect.h`), its files are looked for before
+the English ones (`FileSys.cpp`), the language menu has six places
+(`unk_2B054.cpp`, `TitleMain.cpp`), and the texts drawn with the line font
+have a Ukrainian row (`TitleDraw.cpp`, CP1251) with the font's Cyrillic
+letters, which the patch adds (`Font.cpp`).
 
 To change the translation, edit the table in `tools/translate.py` and make
 the patch again from a disc image (Python 3, Pillow, Shapely):

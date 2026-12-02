@@ -128,6 +128,13 @@ int main(int argc, char** argv)
             LanguageSelect::SetLanguage(Rebase(result, LanguageSelect::RESULT_LANGUAGE, 0));
             LanguageSelect::Show(LanguageSelect::MENU_MODE);
             break;
+#ifdef PORT_NX
+        case LanguageSelect::RESULT_UKRAINIAN:
+            inLanguageMenu = 0;
+            LanguageSelect::SetLanguage(LANGUAGE_UKRAINIAN);
+            LanguageSelect::Show(LanguageSelect::MENU_MODE);
+            break;
+#endif
         case LanguageSelect::RESULT_BACK:
             if (languages) {
                 LanguageSelect::Show(LanguageSelect::MENU_LANGUAGE);
