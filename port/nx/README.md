@@ -74,3 +74,17 @@ there is one, becomes its icon.
 `host/third_party` holds the single-file libraries it uses: dr_wav, dr_flac,
 dr_mp3 (public domain or MIT-0), stb_vorbis and stb_truetype (public domain
 or MIT).
+
+## Testing without the console
+
+`make -f port/nx/Makefile WABT=~/wabt-1.0.42 headless` builds
+`build/nx/headless/headless`, the same executables on Linux with no screen,
+as fast as they go:
+
+```sh
+build/nx/headless/headless disc.cue 4500 shots 400:8 405:0 600:4000 605:0
+```
+
+runs 4500 frames, writes a picture (PPM) every 50 frames into `shots/`, and
+presses buttons on given frames (`frame:buttons`, the PlayStation's bits in
+hex: 8 Start, 4000 Cross, 0 none).

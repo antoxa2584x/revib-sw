@@ -146,3 +146,32 @@ clean:
 	rm -rf $(BUILD)
 
 .PHONY: all wasm clean
+
+# --- the same executables on Linux, without a screen, for testing (port/nx/test/headless.cpp) ---
+
+HL_FLAGS        := -O1 -g -I$(WABT)/include -I$(WASM2C_DIR) -I$(BUILD)/gen -DWASM_RT_USE_MMAP=0 \
+                   -DWASM_RT_MEMCHECK_BOUNDS_CHECK=1 -DWASM_RT_SKIP_SIGNAL_RECOVERY=1 \
+                   -DWASM_RT_NONCONFORMING_UNCHECKED_STACK_EXHAUSTION=1
+HL_OBJ          := $(addprefix $(BUILD)/headless/,title.o game.o kiosk.o wasm-rt-impl.o wasm-rt-mem-impl.o \
+                   wasm-rt-exceptions-impl.o codecs.o disc.o headless.o)
+
+$(BUILD)/headless/%.o: $(BUILD)/gen/%.c
+	@mkdir -p $(dir $@)
+	gcc $(HL_FLAGS) -w -c $< -o $@
+$(BUILD)/headless/%.o: $(WASM2C_DIR)/%.c
+	@mkdir -p $(dir $@)
+	gcc $(HL_FLAGS) -w -c $< -o $@
+$(BUILD)/headless/codecs.o: $(HOST_DIR)/codecs.c
+	@mkdir -p $(dir $@)
+	gcc $(HL_FLAGS) -w -c $< -o $@
+$(BUILD)/headless/disc.o: $(HOST_DIR)/disc.cpp $(HOST_DIR)/host.h
+	@mkdir -p $(dir $@)
+	g++ $(HL_FLAGS) -std=gnu++17 -c $< -o $@
+$(BUILD)/headless/headless.o: port/nx/test/headless.cpp $(HOST_DIR)/host.h $(GEN)
+	@mkdir -p $(dir $@)
+	g++ $(HL_FLAGS) -std=gnu++17 -c $< -o $@
+$(BUILD)/headless/headless: $(HL_OBJ)
+	g++ $(HL_OBJ) -lm -o $@
+
+headless: $(BUILD)/headless/headless
+.PHONY: headless
