@@ -1,7 +1,7 @@
 /*
  * The screen: the game's frames, either the console's picture scaled or its
  * lines drawn again at the screen's resolution (port/web/renderer.js does the
- * same on a canvas), and the menu's text in the console's own font.
+ * same on a canvas), and the host's messages in the console's own font.
  */
 #include <math.h>
 #include <string.h>
@@ -319,12 +319,8 @@ void VideoPresent()
     SDL_RenderPresent(s_renderer);
 }
 
-/* --- the menu's drawing, in 1280 x 720 --- */
+/* --- the messages' drawing, in 1280 x 720 --- */
 
-void VideoDim(int alpha)
-{
-    VideoRect(0, 0, 1280, 720, 0, alpha);
-}
 
 void VideoRect(int x, int y, int w, int h, uint32_t rgb, int alpha)
 {

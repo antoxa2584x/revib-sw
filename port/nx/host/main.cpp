@@ -3,8 +3,8 @@
  * game and the kiosk in turn (each a WebAssembly module made C by wasm2c,
  * instantiated afresh as the loader loaded each executable), with the
  * LoaderData they hand on; it answers their calls to the page (psx.h's js_*)
- * with the screen, the sound, the controller and the discs; and it has a menu
- * of its own (Minus and Plus together) for the drive and the settings.
+ * with the screen, the sound, the controller and the discs, putting in the
+ * disc each of the game's screens asks for.
  */
 #include <setjmp.h>
 #include <stdarg.h>
@@ -101,11 +101,11 @@ static jmp_buf s_exitJump;
 static uint8_t s_record[RECORD_SIZE];
 static bool s_haveRecord;
 
-/* --- the settings --- */
+/* --- the settings (settings.ini, if there is one: the defaults otherwise) --- */
 
 static struct Settings {
     int picture = PICTURE_SHARP;
-    int screen = SCREEN_4_3;
+    int screen = SCREEN_16_9;
     int hqMusic = 1;   /* the CD's stereo 44.1 kHz, or the console's mono 22 kHz */
     int gaussian = 0;  /* the sound chip's interpolation, or linear */
     int crossOnA = 1;  /* A is Cross (and B Circle), or the buttons where the PlayStation has them */
@@ -126,17 +126,6 @@ static void LoadSettings()
         else if (!strcmp(key, "gaussian")) s_settings.gaussian = value;
         else if (!strcmp(key, "cross_on_a")) s_settings.crossOnA = value;
     }
-    fclose(f);
-}
-
-static void SaveSettings()
-{
-    FILE* f = fopen(VIB_DIR "/settings.ini", "w");
-    if (f == nullptr) {
-        return;
-    }
-    fprintf(f, "picture=%d\nscreen=%d\nhq_music=%d\ngaussian=%d\ncross_on_a=%d\n", s_settings.picture,
-            s_settings.screen, s_settings.hqMusic, s_settings.gaussian, s_settings.crossOnA);
     fclose(f);
 }
 
@@ -214,12 +203,10 @@ static void UpdateLid()
 /* --- the sound --- */
 
 static SDL_AudioDeviceID s_audio;
-
 /* --- the controller --- */
 
 static PadState s_pad;
 static u64 s_held, s_down;
-static bool s_comboHeld; /* Minus and Plus opened the menu: kept from the game until let go */
 
 enum {
     PS_SELECT = 1 << 0, PS_L3 = 1 << 1, PS_R3 = 1 << 2, PS_START = 1 << 3,
@@ -255,207 +242,82 @@ static int PlayStationButtons(u64 held)
     return b;
 }
 
-/* --- the host's menu --- */
+/* --- the discs, put in as the game's screens ask for them --- */
 
-enum { MENU_CLOSED, MENU_MAIN, MENU_DISCS };
-static int s_menu = MENU_CLOSED;
-static int s_cursor;
-static std::vector<Album> s_albums;
-static uint64_t s_hintUntil;
+/* Title::Screen, as the menus report it (Menu.h's port_menu_screen) */
+enum {
+    SCREEN_CD_CHANGE = 5,         /* "open the lid, change the CD": the music goes in */
+    SCREEN_ALERT_VIB_CD_IN = 7,   /* "put the vib-ribbon CD in" */
+    SCREEN_ALERT_AUDIO_CD_IN = 8, /* "put a music CD in" */
+};
+
+static int s_screen = -1;
 static std::string s_status;
 static uint64_t s_statusUntil;
-
-static void Quit();
-static void Render();
-
-static void ApplySettings()
-{
-    if (s_instance != nullptr) {
-        s_module->setHqMusic(s_instance, s_settings.hqMusic);
-        s_module->setGaussian(s_instance, s_settings.gaussian);
-    }
-    SaveSettings();
-}
-
-static std::string DriveText()
-{
-    if (s_lid == 1) {
-        return s_nextDisc ? "changing to " + s_nextDisc->label + "..." : "opening...";
-    }
-    if (s_lid == 2 || s_disc == nullptr) {
-        return "empty";
-    }
-    return s_disc == s_gameDisc ? "Vib-Ribbon" : s_disc->label + " (music)";
-}
-
-static std::vector<std::string> MainItems()
-{
-    return {
-        "Disc in the drive: " + DriveText(),
-        std::string("Picture: ") + (s_settings.picture == PICTURE_SHARP ? "sharp lines" : "PlayStation (512 x 288)"),
-        std::string("Screen: ") + (s_settings.screen == SCREEN_4_3 ? "4:3" : "16:9 (stretched)"),
-        std::string("Music: ") + (s_settings.hqMusic ? "as on the CD (stereo, 44.1 kHz)" : "as the PlayStation played it (mono, 22 kHz)"),
-        std::string("Sounds: ") + (s_settings.gaussian ? "PlayStation (Gaussian)" : "smooth (linear)"),
-        std::string("Buttons: ") + (s_settings.crossOnA ? "A is Cross, B is Circle" : "B is Cross, A is Circle (PlayStation places)"),
-        "Back to the game",
-        "Quit",
-    };
-}
-
-static std::vector<std::string> DiscItems()
-{
-    std::vector<std::string> items = { "Vib-Ribbon (the game's disc)" };
-    for (const Album& a : s_albums) {
-        items.push_back("Music: " + a.name + " (" + std::to_string(std::min<size_t>(a.files.size(), 99)) + " tracks)");
-    }
-    items.push_back("No disc");
-    return items;
-}
-
-static void MeasureProgress(int done, int of)
-{
-    VideoDrawFrame(s_settings.picture, s_settings.screen);
-    VideoDim(200);
-    char text[96];
-    snprintf(text, sizeof(text), "Reading the music: track %d of %d...", done + 1, of);
-    VideoText(640 - VideoTextWidth(text, 32) / 2, 344, text, 0xFFFFFF, 32);
-    VideoPresent();
-}
 
 static void Status(const std::string& text)
 {
     s_status = text;
-    s_statusUntil = NowMs() + 4000;
+    s_statusUntil = NowMs() + 6000;
 }
 
-static void MenuInput()
+static void MeasureProgress(int done, int of)
 {
-    std::vector<std::string> items = s_menu == MENU_MAIN ? MainItems() : DiscItems();
-    int count = (int)items.size();
-    if (s_down & (HidNpadButton_Up | HidNpadButton_StickLUp)) {
-        s_cursor = (s_cursor + count - 1) % count;
-    }
-    if (s_down & (HidNpadButton_Down | HidNpadButton_StickLDown)) {
-        s_cursor = (s_cursor + 1) % count;
-    }
-    bool left = s_down & (HidNpadButton_Left | HidNpadButton_StickLLeft);
-    bool right = s_down & (HidNpadButton_Right | HidNpadButton_StickLRight);
-    bool accept = s_down & HidNpadButton_A;
-    bool back = s_down & HidNpadButton_B;
-    if (s_menu == MENU_DISCS) {
-        if (back) {
-            s_menu = MENU_MAIN;
-            s_cursor = 0;
-        } else if (accept) {
-            if (s_cursor == 0) {
-                SwapDisc(s_gameDisc);
-            } else if (s_cursor == count - 1) {
-                SwapDisc(nullptr);
-            } else {
-                Disc* disc = AudioDisc(s_albums[s_cursor - 1], MeasureProgress);
-                if (disc == nullptr) {
-                    Status("None of the files in \"" + s_albums[s_cursor - 1].name + "\" can be read.");
-                    return;
-                }
-                SwapDisc(disc);
-            }
-            s_menu = MENU_CLOSED;
+    char text[96];
+    snprintf(text, sizeof(text), "%d / %d", done + 1, of);
+    VideoDrawFrame(s_settings.picture, s_settings.screen);
+    VideoText(24, 680, text, 0x909090, 24);
+    VideoPresent();
+}
+
+/* every file of VIB_DIR/music, its folders in turn, as one audio CD */
+static void InsertMusic()
+{
+    Album all;
+    all.name = "music";
+    all.dir = VIB_DIR "/music";
+    for (const Album& album : ScanMusic()) {
+        std::string folder = album.dir.size() > all.dir.size() ? album.dir.substr(all.dir.size() + 1) + "/" : "";
+        for (const std::string& file : album.files) {
+            all.files.push_back(folder + file);
         }
+    }
+    Disc* disc = all.files.empty() ? nullptr : AudioDisc(all, MeasureProgress);
+    if (disc == nullptr) {
+        Status("Put music (MP3, FLAC, OGG, WAV) in /switch/vibribbon/music.");
         return;
     }
-    if (back || (s_down & HidNpadButton_Plus)) {
-        s_menu = MENU_CLOSED;
-        return;
-    }
-    switch (s_cursor) {
-    case 0:
-        if (accept) {
-            s_albums = ScanMusic();
-            s_menu = MENU_DISCS;
-            s_cursor = 0;
-        }
-        break;
-    case 1:
-        if (accept || left || right) {
-            s_settings.picture ^= 1;
-            ApplySettings();
-        }
-        break;
-    case 2:
-        if (accept || left || right) {
-            s_settings.screen ^= 1;
-            ApplySettings();
-        }
-        break;
-    case 3:
-        if (accept || left || right) {
-            s_settings.hqMusic ^= 1;
-            ApplySettings();
-        }
-        break;
-    case 4:
-        if (accept || left || right) {
-            s_settings.gaussian ^= 1;
-            ApplySettings();
-        }
-        break;
-    case 5:
-        if (accept || left || right) {
-            s_settings.crossOnA ^= 1;
-            ApplySettings();
-        }
-        break;
-    case 6:
-        if (accept) {
-            s_menu = MENU_CLOSED;
-        }
-        break;
-    case 7:
-        if (accept) {
-            Quit();
-        }
-        break;
-    }
+    Log("music: %d files\n", (int)all.files.size());
+    SwapDisc(disc);
 }
 
-static void DrawMenu()
+static void OnScreen(int screen)
 {
-    VideoDim(190);
-    const char* title = s_menu == MENU_MAIN ? "Vib-Ribbon" : "Put a disc in the drive";
-    VideoText(120, 70, title, 0xFFFFFF, 48);
-    std::vector<std::string> items = s_menu == MENU_MAIN ? MainItems() : DiscItems();
-    int first = std::max(0, std::min(s_cursor - 6, (int)items.size() - 12));
-    for (int i = first; i < (int)items.size() && i < first + 12; i++) {
-        int y = 150 + (i - first) * 40;
-        if (i == s_cursor) {
-            VideoRect(100, y - 4, 1080, 40, 0xFFFFFF, 40);
+    if (screen == SCREEN_CD_CHANGE || screen == SCREEN_ALERT_AUDIO_CD_IN) {
+        if (s_lid != 1) {
+            InsertMusic();
         }
-        VideoText(130, y, items[i].c_str(), i == s_cursor ? 0xFFFFFF : 0xA0A0A0, 30);
+    } else if (screen == SCREEN_ALERT_VIB_CD_IN) {
+        if (s_disc != s_gameDisc && !(s_lid == 1 && s_nextDisc == s_gameDisc)) {
+            SwapDisc(s_gameDisc);
+        }
     }
-    const char* help = s_menu == MENU_MAIN
-        ? "A: choose   Left/Right: change   B or Plus: back to the game"
-        : s_albums.empty() ? "Put folders of music (MP3, FLAC, OGG, WAV) in /switch/vibribbon/music.   B: back"
-                           : "A: put it in   B: back   (folders of music in /switch/vibribbon/music)";
-    VideoText(120, 640, help, 0x808080, 24);
 }
 
-/* the frame kept, and the menu or the hints over it */
+static void Quit();
+
+/* the frame kept, and a message over it */
 static void Render()
 {
     VideoDrawFrame(s_settings.picture, s_settings.screen);
-    uint64_t now = NowMs();
-    if (s_menu != MENU_CLOSED) {
-        DrawMenu();
-    } else if (now < s_statusUntil) {
+    if (NowMs() < s_statusUntil) {
         VideoRect(0, 660, 1280, 60, 0, 160);
         VideoText(24, 674, s_status.c_str(), 0xFFFFFF, 26);
-    } else if (now < s_hintUntil) {
-        VideoText(24, 680, "Minus + Plus: discs and settings", 0x909090, 24);
     }
     VideoPresent();
 }
 
-/* the system's and the controller's events, the menu's input, the lid */
+/* the system's and the controller's events, the lid */
 static void Pump()
 {
     if (!appletMainLoop()) {
@@ -471,24 +333,6 @@ static void Pump()
     s_held = padGetButtons(&s_pad);
     s_down = padGetButtonsDown(&s_pad);
     UpdateLid();
-    const u64 combo = HidNpadButton_Minus | HidNpadButton_Plus;
-    if ((s_held & combo) == combo && (s_down & combo)) {
-        if (s_menu == MENU_CLOSED) {
-            s_menu = MENU_MAIN;
-            s_cursor = 0;
-            s_comboHeld = true;
-            return;
-        }
-    }
-    if (s_comboHeld) {
-        if (!(s_held & combo)) {
-            s_comboHeld = false;
-        }
-        s_down &= ~combo;
-    }
-    if (s_menu != MENU_CLOSED) {
-        MenuInput();
-    }
 }
 
 static void Quit()
@@ -579,15 +423,12 @@ u32 w2c_env_js_fast(struct w2c_env*)
 
 u32 w2c_env_js_paused(struct w2c_env*)
 {
-    return s_menu != MENU_CLOSED;
+    return 0;
 }
 
 void w2c_env_js_sleep(struct w2c_env*, u32 ms)
 {
     Pump();
-    if (s_menu != MENU_CLOSED) {
-        Render();
-    }
     if (ms > 0) {
         svcSleepThread((int64_t)ms * 1000000);
     }
@@ -632,17 +473,16 @@ u32 w2c_env_js_cd_toc(struct w2c_env*, u32 starts, u32 max)
 
 u32 w2c_env_js_pad(struct w2c_env*, u32 port)
 {
-    if (port != 0 || s_menu != MENU_CLOSED) {
-        return 0;
-    }
-    u64 held = s_held;
-    if (s_comboHeld) {
-        held &= ~(u64)(HidNpadButton_Minus | HidNpadButton_Plus);
-    }
-    return PlayStationButtons(held);
+    return port == 0 ? PlayStationButtons(s_held) : 0;
 }
 
-void w2c_env_js_menu(struct w2c_env*, u32, u32, u32, u32, u32, u32, u32) {}
+void w2c_env_js_menu(struct w2c_env*, u32 screen, u32, u32, u32, u32, u32, u32)
+{
+    if ((int)screen != s_screen) {
+        s_screen = (int)screen;
+        OnScreen(s_screen);
+    }
+}
 void w2c_env_js_model(struct w2c_env*, u32, u32) {}
 void w2c_env_js_object(struct w2c_env*, u32, u32, u32, u32, u32, u32) {}
 
@@ -841,7 +681,6 @@ int main(int argc, char** argv)
     }
     Log("disc: %s, %d tracks\n", cue.c_str(), (int)s_gameDisc->tracks.size());
     s_disc = s_gameDisc;
-    s_hintUntil = NowMs() + 8000;
 
     wasm_rt_init();
     int next = 0;

@@ -8,6 +8,7 @@
 #include <strings.h>
 #include <sys/stat.h>
 #include <algorithm>
+#include <map>
 
 #include "host.h"
 
@@ -259,7 +260,7 @@ std::string FindCue(const std::string& dir)
 /* --- music --- */
 
 /* a file's frames and rate, as its decoder gives them */
-static bool Measure(const std::string& path, uint64_t& frames, uint32_t& rate)
+static bool MeasureFile(const std::string& path, uint64_t& frames, uint32_t& rate)
 {
     std::string ext = Extension(path);
     if (ext == "wav") {
@@ -299,6 +300,31 @@ static bool Measure(const std::string& path, uint64_t& frames, uint32_t& rate)
         return false;
     }
     return frames > 0 && rate > 0;
+}
+
+/* the files measured already, with their sizes when they were */
+struct Measured {
+    long size;
+    uint64_t frames;
+    uint32_t rate;
+};
+static std::map<std::string, Measured> s_measured;
+
+static bool Measure(const std::string& path, uint64_t& frames, uint32_t& rate)
+{
+    struct stat st;
+    long size = stat(path.c_str(), &st) == 0 ? (long)st.st_size : -1;
+    auto it = s_measured.find(path);
+    if (it != s_measured.end() && it->second.size == size) {
+        frames = it->second.frames;
+        rate = it->second.rate;
+        return true;
+    }
+    if (!MeasureFile(path, frames, rate)) {
+        return false;
+    }
+    s_measured[path] = Measured { size, frames, rate };
+    return true;
 }
 
 /* a file decoded: interleaved 16-bit samples */
@@ -387,10 +413,9 @@ static bool NameLess(const std::string& a, const std::string& b)
     return strcasecmp(a.c_str(), b.c_str()) < 0;
 }
 
-std::vector<Album> ScanMusic()
+std::vector<Album> ScanMusicIn(const std::string& root)
 {
     std::vector<Album> albums;
-    std::string root = VIB_DIR "/music";
     DIR* d = opendir(root.c_str());
     if (d == nullptr) {
         return albums;
@@ -488,4 +513,9 @@ Disc* AudioDisc(const Album& album, void (*progress)(int done, int of))
         return nullptr;
     }
     return disc;
+}
+
+std::vector<Album> ScanMusic()
+{
+    return ScanMusicIn(VIB_DIR "/music");
 }

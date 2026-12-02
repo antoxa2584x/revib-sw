@@ -11,34 +11,32 @@ You need your own copy of the game: none of its files are here.
 1. Copy `vibribbon.nro` to `/switch/vibribbon/` on the SD card.
 2. Put the disc image of *Vib-Ribbon* (PAL, SCES-02873) next to it: its
    `.cue` file and all of its `.bin` files.
-3. For *Play with my own CD*, put folders of music (MP3, FLAC, OGG, WAV) in
-   `/switch/vibribbon/music/`. Each folder is an audio CD, its files the
-   tracks in the order of their names (up to 99); files directly in
-   `music/` make one CD too.
+3. For *Play with my own choice of CD*, put music (MP3, FLAC, OGG, WAV) in
+   `/switch/vibribbon/music/`, in folders or not. When the game asks for a
+   music CD, all of it goes in as one (up to 99 tracks, folder by folder,
+   in the order of their names), and the game's own track select chooses;
+   when it asks for the *Vib-Ribbon* disc again, that goes back in.
 4. Start it from the Homebrew Menu, best through an installed title (full
    memory) rather than the Album.
 
-**Minus + Plus** opens the host's menu (the game pauses):
+The controller has the PlayStation's buttons: A Cross, B Circle, Y Square,
+X Triangle, L/R L1/R1, ZL/ZR L2/R2, Plus Start, Minus Select; the left
+stick works as the D-pad.
 
-- **Disc in the drive**: open the lid and put in the game's disc, a folder
-  of music, or nothing. The game asks for the music CD itself after *Play
-  with my own CD*; choose a folder here when it does.
-- **Picture**: the lines drawn again at the screen's resolution, or the
-  console's 512 × 288, enlarged.
-- **Screen**: 4:3 as on a television of the time, or stretched to 16:9.
-- **Music**: the disc's stereo 44.1 kHz, or as the console played it (mono,
-  22 kHz).
-- **Sounds**: interpolated linearly, or with the sound chip's Gaussian filter.
-- **Buttons**: A is Cross (and B Circle), or the PlayStation's places (B is
-  Cross).
+The picture is the lines drawn again at the screen's resolution, stretched
+to 16:9. `/switch/vibribbon/settings.ini` can change that and more, one
+`key=value` a line:
 
-The controller has the PlayStation's buttons: Y Square, X Triangle, L/R
-L1/R1, ZL/ZR L2/R2, Plus Start, Minus Select; the left stick works as the
-D-pad.
+| Key          | 0                                    | 1                                      |
+|--------------|--------------------------------------|----------------------------------------|
+| `picture`    | sharp lines (the default)            | the console's 512 × 288, enlarged      |
+| `screen`     | 4:3, as on a television of the time  | 16:9 (the default)                     |
+| `hq_music`   | as the console played it (mono, 22 kHz) | the disc's stereo 44.1 kHz (the default) |
+| `gaussian`   | sounds interpolated linearly (the default) | the sound chip's Gaussian filter |
+| `cross_on_a` | B is Cross, A Circle (the PlayStation's places) | A is Cross, B Circle (the default) |
 
 The game never saved anything; its high scores and options are kept in
-`/switch/vibribbon/record.bin`, the settings in `settings.ini`, the log in
-`vib.log`.
+`/switch/vibribbon/record.bin`, the log in `vib.log`.
 
 ## How it works
 

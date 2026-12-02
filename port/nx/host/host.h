@@ -76,6 +76,8 @@ struct Album {
 };
 /* the folders in VIB_DIR/music (its own files are one album too) */
 std::vector<Album> ScanMusic();
+/* the same, of another folder */
+std::vector<Album> ScanMusicIn(const std::string& root);
 /* an audio CD of the album's tracks, each after two seconds of silence; `progress` is told as they are measured */
 Disc* AudioDisc(const Album& album, void (*progress)(int done, int of));
 
@@ -86,14 +88,13 @@ enum { SCREEN_4_3, SCREEN_16_9 };
 
 bool VideoInit();
 void VideoQuit();
-/* a frame of the game, kept to draw (again, under the menu) */
+/* a frame of the game, kept to draw (again, under a message) */
 void VideoSetFrame(const uint8_t* rgba, int w, int h, const int32_t* ops, int n, int fallback);
-/* draws the frame kept, as the settings say; the menu's own drawing goes on top before VideoPresent() */
+/* draws the frame kept, as the settings say; messages go on top before VideoPresent() */
 void VideoDrawFrame(int picture, int screen);
 void VideoPresent();
 
-/* the menu's drawing, in 1280 x 720 */
-void VideoDim(int alpha);
+/* the messages' drawing, in 1280 x 720 */
 void VideoRect(int x, int y, int w, int h, uint32_t rgb, int alpha);
 /* text at (x, y) (its top), `size` pixels high; its width */
 int VideoText(int x, int y, const char* text, uint32_t rgb, int size = 32);
