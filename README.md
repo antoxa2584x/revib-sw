@@ -53,7 +53,7 @@
 
 1. **Download** from the [latest release](https://github.com/antoxa2584x/revib-sw/releases/latest):
    - `vibribbon.nro` — the game (required);
-   - `Vib-Ribbon [01dfad0fed7a0000].nsp` — an optional HOME-menu forwarder.
+   - `Vib-Ribbon-forwarder-01dfad0fed7a0000.nsp` — an optional HOME-menu forwarder.
 2. **Copy the game** to the SD card:
    ```
    SD:/switch/vibribbon/vibribbon.nro
